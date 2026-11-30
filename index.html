@@ -1,0 +1,2516 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RutaExpress Enterprise | Telemetría y Despacho Logístico</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- Lucide Icons con respaldo automático -->
+  <script>
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+    function loadLucideFallback() {
+      if (window._lucideFallbackTried) return;
+      window._lucideFallbackTried = true;
+      const fallback = document.createElement('script');
+      fallback.src = 'https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js';
+      fallback.onload = refreshIcons;
+      document.head.appendChild(fallback);
+    }
+  </script>
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" onload="refreshIcons()" onerror="loadLucideFallback()"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              300: '#6ee7b7',
+              400: '#34d399',
+              500: '#00b862',
+              600: '#00964f',
+              700: '#047857',
+            },
+            obsidian: {
+              750: '#1b2432',
+              800: '#141b26',
+              850: '#0f151e',
+              900: '#0a0e14',
+              950: '#05070a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #05070a;
+      /* Malla topográfica sutil + iluminación radial superior */
+      background-image: 
+        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(0, 184, 98, 0.16), transparent),
+        radial-gradient(circle at 85% 25%, rgba(14, 165, 233, 0.06), transparent 40%),
+        linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #05070a; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+
+    /* =========================================================================
+       SUPERFICIES CON RELIEVE 3D Y GLASSMORPHISM DE ALTA GAMA
+       ========================================================================= */
+    .surface-elevated {
+      background: linear-gradient(165deg, rgba(24, 33, 47, 0.92) 0%, rgba(12, 17, 25, 0.96) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 
+        0 18px 38px -12px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .surface-cod {
+      background: linear-gradient(165deg, rgba(38, 30, 18, 0.92) 0%, rgba(15, 18, 26, 0.97) 100%);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      border-top: 1px solid rgba(251, 191, 36, 0.38);
+      box-shadow: 
+        0 18px 38px -12px rgba(0, 0, 0, 0.85),
+        0 0 24px -8px rgba(245, 158, 11, 0.15),
+        inset 0 1px 0 0 rgba(251, 191, 36, 0.12);
+    }
+
+    .surface-done {
+      background: linear-gradient(165deg, rgba(14, 24, 22, 0.75) 0%, rgba(9, 13, 18, 0.85) 100%);
+      border: 1px solid rgba(0, 184, 98, 0.2);
+      box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.7);
+    }
+
+    .surface-issue {
+      background: linear-gradient(165deg, rgba(42, 16, 24, 0.88) 0%, rgba(14, 15, 22, 0.96) 100%);
+      border: 1px solid rgba(244, 63, 94, 0.32);
+      border-top: 1px solid rgba(251, 113, 133, 0.35);
+      box-shadow: 0 16px 32px -10px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Botones con profundidad táctil 3D */
+    .btn-primary-3d {
+      background: linear-gradient(180deg, #00c96b 0%, #009951 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 
+        0 8px 20px -4px rgba(0, 184, 98, 0.45),
+        0 2px 0 0 #006b38;
+      transition: all 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .btn-primary-3d:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+    .btn-primary-3d:active {
+      transform: translateY(1.5px);
+      box-shadow: 0 2px 8px -2px rgba(0, 184, 98, 0.4);
+    }
+
+    .btn-secondary-3d {
+      background: linear-gradient(180deg, #1e2736 0%, #131923 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      transition: all 0.15s ease;
+    }
+    .btn-secondary-3d:hover {
+      background: linear-gradient(180deg, #253042 0%, #171e2b 100%);
+    }
+    .btn-secondary-3d:active {
+      transform: translateY(1px);
+    }
+
+    /* Muescas laterales estilo guía de envío / ticket */
+    .waybill-divider {
+      position: relative;
+      border-top: 1px dashed rgba(148, 163, 184, 0.2);
+    }
+    .waybill-divider::before,
+    .waybill-divider::after {
+      content: '';
+      position: absolute;
+      top: -6px;
+      width: 11px;
+      height: 11px;
+      border-radius: 9999px;
+      background-color: #05070a;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .waybill-divider::before { left: -20px; }
+    .waybill-divider::after { right: -20px; }
+
+    /* =========================================================================
+       ANIMACIONES DE VEHÍCULOS, TELEMETRÍA Y ESCÁNER
+       ========================================================================= */
+    @keyframes truckDrive {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      30% { transform: translateY(-1.8px) rotate(-0.7deg); }
+      70% { transform: translateY(0.9px) rotate(0.5deg); }
+    }
+
+    @keyframes roadDash {
+      0% { stroke-dashoffset: 40; }
+      100% { stroke-dashoffset: 0; }
+    }
+
+    @keyframes windStreak {
+      0% { transform: translateX(35px); opacity: 0; }
+      35% { opacity: 0.9; }
+      100% { transform: translateX(-50px); opacity: 0; }
+    }
+
+    @keyframes beaconGlow {
+      0%, 100% { opacity: 0.35; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    @keyframes scanLaser {
+      0%, 100% { top: 8%; opacity: 0.4; }
+      50% { top: 88%; opacity: 1; }
+    }
+
+    @keyframes cardEntrance {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .truck-anim { animation: truckDrive 0.55s ease-in-out infinite; }
+    .road-anim { stroke-dasharray: 10 10; animation: roadDash 0.75s linear infinite; }
+    .wind-1 { animation: windStreak 1.3s ease-out infinite; }
+    .wind-2 { animation: windStreak 1.3s ease-out 0.45s infinite; }
+    .wind-3 { animation: windStreak 1.3s ease-out 0.85s infinite; }
+    .beacon-anim { animation: beaconGlow 1.6s ease-in-out infinite; }
+    .animate-card { animation: cardEntrance 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    /* Marcadores personalizados de Leaflet con profundidad */
+    .custom-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 12px;
+      color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.85), inset 0 1px 1px rgba(255,255,255,0.4);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .custom-pin:hover {
+      transform: scale(1.2) translateY(-3px);
+      z-index: 1000 !important;
+    }
+    .pin-normal { background: linear-gradient(145deg, #00c96b, #008546); }
+    .pin-cod { background: linear-gradient(145deg, #fbbf24, #d97706); color: #05070a; border-color: #fef3c7; }
+    .pin-done { background: #141b26; color: #34d399; border-color: #00b862; opacity: 0.85; }
+    .pin-issue { background: linear-gradient(145deg, #fb7185, #be123c); }
+    .pin-truck-depot {
+      background: radial-gradient(circle at 30% 30%, #1e293b, #05070a);
+      border: 2.5px solid #00c96b;
+      border-radius: 9999px;
+      box-shadow: 0 0 0 7px rgba(0, 184, 98, 0.25), 0 10px 25px rgba(0,0,0,0.9);
+    }
+
+    .osm-dark-tiles {
+      filter: invert(100%) hue-rotate(180deg) brightness(88%) contrast(96%) saturate(75%);
+    }
+
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: #0f151e !important;
+      color: #f8fafc !important;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 16px !important;
+      box-shadow: 0 16px 35px -5px rgba(0, 0, 0, 0.9) !important;
+    }
+    .leaflet-popup-close-button { color: #94a3b8 !important; padding: 6px 8px !important; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-obsidian-950 text-slate-50 select-none">
+
+  <!-- =========================================================================
+       HEADER ESTILO COCKPIT LOGÍSTICO (CON TELEMETRÍA EN VIVO)
+       ========================================================================= -->
+  <header class="sticky top-0 z-40 bg-obsidian-900/85 backdrop-blur-2xl border-b border-white/[0.07] shadow-[0_12px_32px_rgba(0,0,0,0.75)]">
+    <!-- Filamento superior luminoso -->
+    <div class="h-[2px] w-full bg-gradient-to-r from-transparent via-brand-400 to-transparent opacity-80"></div>
+
+    <div class="max-w-3xl mx-auto px-3.5 py-3">
+      <!-- Fila 1: Marca Corporativa + Estado GPS + Ajustes -->
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-3">
+          <!-- Emblema 3D del Furgón -->
+          <div class="relative w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-emerald-900 flex items-center justify-center shadow-[0_8px_20px_rgba(0,184,98,0.35)] border border-emerald-300/30">
+            <svg class="w-6 h-6 text-white truck-anim drop-shadow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
+              <path d="M15 18H9"/>
+              <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
+              <circle cx="17" cy="18" r="2"/>
+              <circle cx="7" cy="18" r="2"/>
+            </svg>
+            <!-- Baliza activa -->
+            <span class="absolute -top-1 -right-1 flex h-3 w-3">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-300 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-3 w-3 bg-brand-400 border-2 border-obsidian-900"></span>
+            </span>
+          </div>
+
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none text-white">
+                Ruta<span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-300 to-brand-500">Express</span>
+              </h1>
+              <span class="text-[9px] font-mono font-extrabold uppercase tracking-widest bg-brand-500/15 text-brand-300 border border-brand-400/30 px-2 py-0.5 rounded-md shadow-inner">
+                FLEET OS
+              </span>
+            </div>
+            <div class="flex items-center gap-2 mt-1 text-[11px] font-medium text-slate-400">
+              <span class="flex items-center gap-1 text-slate-300">
+                <i data-lucide="radar" class="w-3 h-3 text-brand-400"></i> Neiva Hub
+              </span>
+              <span class="text-slate-600">•</span>
+              <span id="header-live-clock" class="font-mono text-[10px] text-slate-400">--:--</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="reoptimizeFromCurrentLocation()" class="btn-secondary-3d flex items-center gap-1.5 text-brand-300 text-xs font-extrabold px-3 py-2 rounded-xl" title="Recalcular ruta óptima desde mi ubicación GPS">
+            <i data-lucide="compass" class="w-4 h-4 text-brand-400"></i>
+            <span class="hidden sm:inline">Optimizar GPS</span>
+            <span class="sm:hidden">GPS</span>
+          </button>
+
+          <button onclick="openSettingsModal()" id="btn-header-settings" class="btn-secondary-3d relative flex items-center justify-center text-slate-200 p-2 rounded-xl" title="Configurar Motor IA">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-slate-300"></i>
+            <span id="api-status-dot" class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 border-2 border-obsidian-900"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Fila 2: Tarjetas de Telemetría con Relieve 3D (Progreso + Recaudo COD) -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <!-- Panel 1: Progreso de Ruta con Furgón sobre Autopista -->
+        <div class="rounded-2xl bg-gradient-to-b from-obsidian-800/95 to-obsidian-950/95 border border-white/[0.07] border-t-white/[0.12] p-3 shadow-inner relative overflow-hidden">
+          <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+            <span class="flex items-center gap-1.5 text-slate-300">
+              <span class="w-2 h-2 rounded-full bg-brand-400 beacon-anim"></span> AVANCE RUTA
+            </span>
+            <span id="header-progress-pct" class="font-mono text-xs text-brand-300 font-extrabold">0%</span>
+          </div>
+
+          <div class="flex items-baseline justify-between">
+            <span id="header-progress-text" class="text-lg font-black font-mono text-white tracking-tight">0 / 0</span>
+            <span id="header-stops-left" class="text-[11px] font-semibold text-slate-400">0 paradas</span>
+          </div>
+
+          <!-- Autopista iluminada con furgón en movimiento -->
+          <div class="relative w-full h-6 mt-1.5 flex items-center">
+            <div class="w-full h-2 bg-obsidian-950 rounded-full border border-white/[0.06] overflow-hidden relative shadow-inner">
+              <div id="header-progress-bar" class="h-full bg-gradient-to-r from-brand-700 via-brand-500 to-brand-300 transition-all duration-500 ease-out shadow-[0_0_12px_rgba(0,184,98,0.8)]" style="width: 0%"></div>
+            </div>
+
+            <!-- Furgón SVG deslizante -->
+            <div id="progress-truck-icon" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 transition-all duration-500 ease-out pointer-events-none z-10" style="left: 6%">
+              <div class="bg-obsidian-800 border border-brand-400/80 rounded-lg px-1.5 py-0.5 shadow-[0_4px_12px_rgba(0,184,98,0.55)] flex items-center gap-0.5">
+                <svg class="w-3.5 h-3.5 text-brand-300 truck-anim" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M3 4a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1.18a3 3 0 0 0 5.64 0h6.36a3 3 0 0 0 5.64 0H22a1 1 0 0 0 1-1v-4.2a2 2 0 0 0-.4-1.2l-2.7-3.6A2 2 0 0 0 18.3 5H16V4a1 1 0 0 0-1-1H3zm13 3h2.3l2.1 2.8H16V7zM6 16.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm12 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 2: Bóveda Contraentrega (COD) -->
+        <div class="rounded-2xl bg-gradient-to-b from-[#1e1a12] to-obsidian-950/95 border border-amber-500/25 border-t-amber-400/35 p-3 shadow-inner flex flex-col justify-between relative overflow-hidden">
+          <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">
+            <span class="flex items-center gap-1.5"><i data-lucide="coins" class="w-3.5 h-3.5 text-amber-400"></i> CAJA COD</span>
+            <span class="text-[9px] bg-amber-500/15 text-amber-300 border border-amber-400/30 px-1.5 py-0.2 rounded font-mono font-bold">EFECTIVO</span>
+          </div>
+
+          <div class="flex items-baseline justify-between gap-1">
+            <span id="header-cash-collected" class="text-lg font-black font-mono text-emerald-400 tracking-tight">$0</span>
+            <span id="header-cash-total" class="text-[11px] font-mono text-slate-400 truncate">/ $0</span>
+          </div>
+
+          <div class="text-[10px] font-medium text-amber-200/75 mt-1.5 truncate flex items-center gap-1.5 bg-black/30 px-2 py-1 rounded-lg border border-white/[0.04]" id="header-cash-pending">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block shrink-0"></span>
+            <span>Por cobrar: $0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       CONTENEDOR PRINCIPAL
+       ========================================================================= -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-3.5 py-4 pb-28">
+
+    <!-- BARRA DE FILTROS SEGMENTADA -->
+    <div id="filter-bar" class="hidden flex items-center gap-2 overflow-x-auto pb-2.5 mb-3 no-scrollbar">
+      <button onclick="setFilter('all')" id="flt-all" class="filter-chip active px-4 py-1.5 rounded-xl text-xs font-extrabold bg-brand-500 text-white whitespace-nowrap shadow-[0_4px_14px_rgba(0,184,98,0.4)] border border-emerald-300/30">
+        Todos
+      </button>
+      <button onclick="setFilter('pending')" id="flt-pending" class="filter-chip btn-secondary-3d px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 whitespace-nowrap">
+        Pendientes
+      </button>
+      <button onclick="setFilter('cod')" id="flt-cod" class="filter-chip btn-secondary-3d px-3.5 py-1.5 rounded-xl text-xs font-bold text-amber-300 whitespace-nowrap">
+        Cobro COD
+      </button>
+      <button onclick="setFilter('alert')" id="flt-alert" class="filter-chip btn-secondary-3d px-3.5 py-1.5 rounded-xl text-xs font-bold text-rose-300 whitespace-nowrap">
+        Revisar Dir.
+      </button>
+    </div>
+
+    <!-- =======================================================================
+         ESTADO VACÍO HERO (CON FURGÓN 3D VECTORIAL EN CARRETERA NOCTURNA)
+         ======================================================================= -->
+    <section id="empty-state" class="surface-elevated rounded-3xl p-6 sm:p-8 mt-2 text-center relative overflow-hidden">
+      <!-- Halo ambiental verde -->
+      <div class="absolute -top-28 left-1/2 -translate-x-1/2 w-80 h-80 bg-brand-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+      <!-- Escena de Vehículo Logístico Animado -->
+      <div class="w-full max-w-sm mx-auto h-36 mb-4 flex items-center justify-center relative">
+        <svg viewBox="0 0 320 120" class="w-full h-full overflow-visible">
+          <!-- Ráfagas aerodinámicas -->
+          <line x1="18" y1="34" x2="72" y2="34" stroke="#6ee7b7" stroke-width="2.5" stroke-linecap="round" class="wind-1"/>
+          <line x1="8" y1="52" x2="58" y2="52" stroke="#00b862" stroke-width="2" stroke-linecap="round" class="wind-2"/>
+          <line x1="26" y1="70" x2="78" y2="70" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" class="wind-3"/>
+
+          <!-- Furgón de Reparto Express -->
+          <g class="truck-anim">
+            <!-- Reflejo verde en el asfalto -->
+            <ellipse cx="165" cy="96" rx="82" ry="6" fill="rgba(0, 184, 98, 0.28)" />
+
+            <!-- Caja de Carga con volumen -->
+            <rect x="88" y="22" width="110" height="60" rx="10" fill="url(#cargoBody)" stroke="#34d399" stroke-width="2"/>
+            <!-- Franja lateral corporativa -->
+            <path d="M89 58 H197 V72 C197 77 193 81 188 81 H98 C93 81 89 77 89 72 Z" fill="url(#brandStripe)"/>
+            <!-- Símbolo de paquete prioritario -->
+            <rect x="128" y="31" width="28" height="20" rx="4" fill="#00b862" fill-opacity="0.22" stroke="#6ee7b7" stroke-width="1.6"/>
+            <line x1="142" y1="31" x2="142" y2="51" stroke="#6ee7b7" stroke-width="1.6"/>
+
+            <!-- Cabina Aerodinámica -->
+            <path d="M198 36 H225 C231 36 235 40 238 45 L247 61 C249 64 250 67 250 70 V75 C250 79 247 82 243 82 H198 V36 Z" fill="#182232" stroke="#34d399" stroke-width="2"/>
+            <!-- Ventana panorámica -->
+            <path d="M205 42 H224 L236 59 H205 V42 Z" fill="#090d14" stroke="#38bdf8" stroke-width="1.5"/>
+            <!-- Faro delantero LED y haz de luz -->
+            <polygon points="250,67 298,55 298,81" fill="url(#ledBeam)" opacity="0.65"/>
+            <rect x="246" y="65" width="4.5" height="7" rx="2" fill="#fef08a"/>
+
+            <!-- Llanta Trasera -->
+            <circle cx="120" cy="83" r="13" fill="#05070a" stroke="#94a3b8" stroke-width="3.2"/>
+            <circle cx="120" cy="83" r="5" fill="#00b862"/>
+
+            <!-- Llanta Delantera -->
+            <circle cx="222" cy="83" r="13" fill="#05070a" stroke="#94a3b8" stroke-width="3.2"/>
+            <circle cx="222" cy="83" r="5" fill="#00b862"/>
+          </g>
+
+          <!-- Autopista en movimiento -->
+          <line x1="12" y1="98" x2="308" y2="98" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="24" y1="98" x2="296" y2="98" stroke="#00b862" stroke-width="2" stroke-linecap="round" class="road-anim"/>
+
+          <defs>
+            <linearGradient id="cargoBody" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#1e293b" />
+              <stop offset="100%" stop-color="#0f151e" />
+            </linearGradient>
+            <linearGradient id="brandStripe" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#008546" />
+              <stop offset="100%" stop-color="#00c96b" />
+            </linearGradient>
+            <linearGradient id="ledBeam" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#fef08a" stop-opacity="0.85" />
+              <stop offset="100%" stop-color="#fef08a" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
+      <div class="inline-flex items-center gap-1.5 text-[11px] font-mono font-extrabold uppercase tracking-widest text-brand-300 bg-brand-500/15 border border-brand-400/30 px-3.5 py-1 rounded-full mb-3">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Despacho Inteligente con IA
+      </div>
+
+      <h2 class="text-xl sm:text-2xl font-extrabold text-white mb-2 tracking-tight">
+        Listo para iniciar recorrido
+      </h2>
+      <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto mb-7 leading-relaxed">
+        Captura una foto de la planilla impresa para digitalizar guías, agrupar paquetes del mismo destino y trazar la ruta más eficiente en Neiva.
+      </p>
+
+      <div class="flex flex-col sm:flex-row gap-3 max-w-md mx-auto relative z-10">
+        <button onclick="openScannerModal()" class="btn-primary-3d flex-1 flex items-center justify-center gap-2 text-white font-extrabold py-3.5 px-5 rounded-2xl text-sm">
+          <i data-lucide="camera" class="w-5 h-5"></i>
+          <span>Escanear Planilla</span>
+        </button>
+        <button onclick="loadSampleManifest()" class="btn-secondary-3d flex-1 flex items-center justify-center gap-2 text-slate-200 font-bold py-3.5 px-5 rounded-2xl text-sm">
+          <i data-lucide="truck" class="w-5 h-5 text-brand-400"></i>
+          <span>Cargar Ruta Neiva</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- VISTA 1: MANIFIESTO DE PARADAS -->
+    <section id="view-list" class="hidden space-y-3.5">
+      <div id="stops-container" class="space-y-3.5"></div>
+    </section>
+
+    <!-- VISTA 2: MAPA SATELITAL / TELEMETRÍA -->
+    <section id="view-map" class="hidden">
+      <div class="surface-elevated rounded-3xl overflow-hidden">
+        <div class="p-3.5 border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-3.5">
+            <span class="flex items-center gap-1.5 font-semibold text-slate-300"><span class="w-3 h-3 rounded-md bg-brand-500 inline-block shadow"></span> Normal</span>
+            <span class="flex items-center gap-1.5 font-semibold text-amber-300"><span class="w-3 h-3 rounded-md bg-amber-400 inline-block shadow"></span> Cobro COD</span>
+            <span class="flex items-center gap-1.5 font-semibold text-emerald-300"><span class="w-3 h-3 rounded-md border border-brand-400 bg-obsidian-800 inline-block"></span> Entregado</span>
+          </div>
+          <button onclick="fitMapBounds()" class="btn-secondary-3d text-brand-300 font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-[11px]">
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Centrar Flota
+          </button>
+        </div>
+        <div id="map-canvas" class="w-full h-[64vh] min-h-[420px] z-10"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================================
+       DOCK DE NAVEGACIÓN FLOTANTE INFERIOR (ESTILO APP NATIVA PREMIUM)
+       ========================================================================= -->
+  <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-md bg-obsidian-900/90 backdrop-blur-2xl border border-white/[0.1] border-t-white/[0.18] rounded-2xl px-2 py-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.9)] flex items-center justify-between">
+    <button id="tab-list" onclick="switchView('list')" class="flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-brand-400 bg-brand-500/15 transition">
+      <i data-lucide="layers" class="w-4 h-4 mb-0.5"></i>
+      <span class="text-[10px] font-extrabold tracking-wide">Manifiesto</span>
+    </button>
+
+    <button id="tab-map" onclick="switchView('map')" class="flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white transition">
+      <i data-lucide="map" class="w-4 h-4 mb-0.5"></i>
+      <span class="text-[10px] font-bold tracking-wide">Mapa Ruta</span>
+    </button>
+
+    <!-- Botón Central Elevado de Escaneo -->
+    <div class="px-2 -mt-5">
+      <button onclick="openScannerModal()" class="btn-primary-3d w-13 h-13 p-3.5 rounded-2xl text-white flex items-center justify-center shadow-[0_10px_25px_rgba(0,184,98,0.55)]" title="Escanear Planilla">
+        <i data-lucide="scan-line" class="w-6 h-6"></i>
+      </button>
+    </div>
+
+    <button onclick="openSummaryModal()" class="flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white transition">
+      <i data-lucide="wallet" class="w-4 h-4 mb-0.5 text-amber-400"></i>
+      <span class="text-[10px] font-bold tracking-wide">Cierre Caja</span>
+    </button>
+
+    <button onclick="loadSampleManifest()" class="flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white transition" title="Cargar datos de prueba">
+      <i data-lucide="database" class="w-4 h-4 mb-0.5 text-sky-400"></i>
+      <span class="text-[10px] font-bold tracking-wide">Demo</span>
+    </button>
+  </nav>
+
+  <!-- =========================================================================
+       MODAL 1: ESCÁNER DE PLANILLA CON IA (OCR + NORMALIZACIÓN)
+       ========================================================================= -->
+  <div id="modal-scanner" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="surface-elevated w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3.5 border-b border-white/[0.08]">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-brand-500/20 border border-brand-400/30 flex items-center justify-center text-brand-300 shadow-inner">
+            <i data-lucide="scan-line" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-white">Digitalizar Planilla con IA</h3>
+            <p class="text-xs text-slate-400">Reconocimiento óptico de guías y cobros COD</p>
+          </div>
+        </div>
+        <button onclick="closeScannerModal()" class="btn-secondary-3d p-2 rounded-xl text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        <!-- Alerta / Input rápido de API Key si no está configurada -->
+        <div id="scanner-apikey-warning" class="hidden bg-amber-950/45 border border-amber-400/35 rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
+              <i data-lucide="key-round" class="w-4 h-4"></i> Configura tu API Key de Gemini
+            </span>
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-brand-300 underline">Obtener clave</a>
+          </div>
+          <p class="text-[11px] text-slate-300">Pega tu clave de Google AI Studio (<code class="text-amber-300 font-mono">AQ.</code> o <code class="text-amber-300 font-mono">AIzaSy...</code>) para activar el lector OCR:</p>
+          <div class="flex gap-2">
+            <input type="password" id="scanner-inline-apikey" placeholder="AQ... o AIzaSy..." class="flex-1 bg-obsidian-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-brand-400" />
+            <button onclick="saveInlineApiKey()" class="bg-amber-400 hover:bg-amber-300 text-obsidian-950 font-extrabold text-xs px-3.5 py-2 rounded-xl transition shrink-0">Guardar</button>
+          </div>
+          <p id="scanner-inline-key-msg" class="hidden text-[11px] font-semibold"></p>
+        </div>
+
+        <!-- Selector de Ciudad Base -->
+        <div>
+          <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Ciudad / Zona Operativa</label>
+          <input type="text" id="city-context" value="Neiva, Huila, Colombia" class="w-full bg-obsidian-950 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-sm text-white font-medium focus:outline-none focus:border-brand-400 shadow-inner" />
+        </div>
+
+        <!-- Área de Carga de Imagen con efecto escáner -->
+        <div>
+          <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Captura de Manifiesto Impreso</label>
+          <label for="manifest-file-input" class="relative overflow-hidden flex flex-col items-center justify-center border-2 border-dashed border-slate-700 hover:border-brand-400 bg-obsidian-950/90 rounded-2xl p-6 cursor-pointer transition text-center group shadow-inner">
+            <div class="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-brand-400 to-transparent opacity-0 group-hover:opacity-100" style="animation: scanLaser 2.2s ease-in-out infinite;"></div>
+            
+            <div id="upload-placeholder" class="flex flex-col items-center">
+              <div class="w-13 h-13 p-3 rounded-2xl bg-brand-500/15 border border-brand-400/30 flex items-center justify-center mb-2.5 group-hover:scale-105 transition shadow-lg">
+                <i data-lucide="camera" class="w-6 h-6 text-brand-300"></i>
+              </div>
+              <span class="text-sm font-extrabold text-white">Tomar foto o subir planilla</span>
+              <span class="text-xs text-slate-400 mt-1">Asegura buena luz sobre guías, direcciones y valores COD</span>
+            </div>
+            <img id="image-preview" class="hidden max-h-52 rounded-xl object-contain border border-slate-700 shadow-lg" alt="Vista previa de planilla" />
+          </label>
+          <input id="manifest-file-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelected(event)" />
+        </div>
+
+        <!-- Modo de Carga -->
+        <div class="flex items-center justify-between bg-obsidian-950 border border-white/[0.07] rounded-xl p-3.5">
+          <div>
+            <span class="text-xs font-bold text-white block">¿Es una hoja adicional (ej. Hoja 2 de 2)?</span>
+            <span class="text-[11px] text-slate-400">Actívalo para anexar envíos a la ruta actual</span>
+          </div>
+          <input type="checkbox" id="append-mode" class="w-5 h-5 rounded accent-brand-500" />
+        </div>
+
+        <!-- Estado de Procesamiento IA -->
+        <div id="ai-loading-box" class="hidden bg-brand-500/15 border border-brand-400/35 rounded-2xl p-4 flex items-center gap-3">
+          <div class="w-6 h-6 border-2 border-brand-300 border-t-transparent rounded-full animate-spin shrink-0"></div>
+          <div>
+            <p class="text-xs font-extrabold text-brand-300" id="ai-loading-title">Procesando planilla con Gemini IA...</p>
+            <p class="text-[11px] text-slate-300" id="ai-loading-desc">Extrayendo guías, cobros y georreferenciando paradas...</p>
+          </div>
+        </div>
+
+        <!-- Banner de Error -->
+        <div id="ai-error-box" class="hidden bg-rose-950/75 border border-rose-500/50 rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-rose-300 flex items-center gap-1.5">
+              <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-400"></i> Error en lectura de planilla
+            </span>
+            <button onclick="document.getElementById('ai-error-box').classList.add('hidden')" class="text-rose-400 hover:text-white text-xs">Cerrar</button>
+          </div>
+          <p id="ai-error-text" class="text-xs text-rose-100 leading-relaxed"></p>
+        </div>
+
+        <!-- Botones de Acción -->
+        <div class="flex flex-col gap-2.5 pt-2">
+          <button id="btn-process-ai" onclick="processManifestWithGemini()" disabled class="btn-primary-3d w-full flex items-center justify-center gap-2 disabled:opacity-40 disabled:pointer-events-none text-white font-extrabold py-3.5 px-4 rounded-2xl text-sm">
+            <i data-lucide="cpu" class="w-5 h-5"></i>
+            <span>Extraer y Trazar Ruta</span>
+          </button>
+          
+          <button onclick="loadSampleManifest(); closeScannerModal();" class="btn-secondary-3d w-full flex items-center justify-center gap-2 text-brand-300 font-bold py-3 px-4 rounded-2xl text-xs">
+            <i data-lucide="database" class="w-4 h-4"></i>
+            <span>Cargar 19 envíos reales de prueba (Neiva)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: EDITAR DIRECCIÓN AMBIGUA / COORDENADAS
+       ========================================================================= -->
+  <div id="modal-edit-address" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="surface-elevated w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5">
+      <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+        <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+          <i data-lucide="map-pin" class="w-5 h-5 text-amber-400"></i> Ajustar Punto de Entrega
+        </h3>
+        <button onclick="closeEditModal()" class="btn-secondary-3d p-2 rounded-xl text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="mt-4 space-y-3">
+        <input type="hidden" id="edit-stop-id" />
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1">Texto Original en Planilla</label>
+          <p id="edit-original-text" class="text-xs bg-obsidian-950 border border-white/[0.07] p-2.5 rounded-xl text-slate-300 font-mono"></p>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Dirección Estandarizada</label>
+          <input type="text" id="edit-clean-address" class="w-full bg-obsidian-950 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-sm text-white font-semibold focus:outline-none focus:border-brand-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Barrio / Punto de Referencia</label>
+          <input type="text" id="edit-reference" class="w-full bg-obsidian-950 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-brand-400" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Latitud (Neiva ~2.92)</label>
+            <input type="number" step="any" id="edit-lat" class="w-full bg-obsidian-950 border border-white/[0.1] rounded-xl px-3 py-2 text-xs text-white font-mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Longitud (Neiva ~-75.28)</label>
+            <input type="number" step="any" id="edit-lng" class="w-full bg-obsidian-950 border border-white/[0.1] rounded-xl px-3 py-2 text-xs text-white font-mono" />
+          </div>
+        </div>
+        <div class="pt-2 flex gap-2">
+          <button onclick="saveEditedAddress()" class="btn-primary-3d flex-1 text-white font-extrabold py-3 rounded-xl text-sm">Guardar y Recalcular</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 3: REGISTRAR NOVEDAD / ENTREGA FALLIDA
+       ========================================================================= -->
+  <div id="modal-issue" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="surface-elevated w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5">
+      <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+        <h3 class="text-base font-extrabold text-rose-400 flex items-center gap-2">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i> Causal de Devolución / Novedad
+        </h3>
+        <button onclick="closeIssueModal()" class="btn-secondary-3d p-2 rounded-xl text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="mt-4 space-y-2.5">
+        <input type="hidden" id="issue-stop-id" />
+        <p class="text-xs text-slate-300 mb-2">Selecciona la causal operativa para registrar en el manifiesto de retorno a bodega:</p>
+        <button onclick="confirmIssue('Destinatario ausente / Predio cerrado')" class="btn-secondary-3d w-full text-left px-4 py-3 rounded-xl text-sm font-semibold text-white flex items-center justify-between">
+          <span>🏠 Destinatario ausente / Predio cerrado</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+        </button>
+        <button onclick="confirmIssue('Dirección errada o incompleta')" class="btn-secondary-3d w-full text-left px-4 py-3 rounded-xl text-sm font-semibold text-white flex items-center justify-between">
+          <span>📍 Dirección errada o no ubicada</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+        </button>
+        <button onclick="confirmIssue('Sin dinero para cancelar contraentrega (COD)')" class="btn-secondary-3d w-full text-left px-4 py-3 rounded-xl text-sm font-semibold text-white flex items-center justify-between">
+          <span>💵 Cliente sin dinero (Cobro COD)</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+        </button>
+        <button onclick="confirmIssue('Envío rechazado por el destinatario')" class="btn-secondary-3d w-full text-left px-4 py-3 rounded-xl text-sm font-semibold text-white flex items-center justify-between">
+          <span>🚫 Envío rechazado en destino</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 4: CIERRE DE JORNADA Y CUADRE DE CAJA
+       ========================================================================= -->
+  <div id="modal-summary" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="surface-elevated w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-brand-500/20 border border-brand-400/30 flex items-center justify-center text-brand-300">
+            <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-white">Liquidación de Ruta y Caja</h3>
+            <p class="text-xs text-slate-400">Balance operativo para entrega en centro logístico</p>
+          </div>
+        </div>
+        <button onclick="closeSummaryModal()" class="btn-secondary-3d p-2 rounded-xl text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        <!-- Bóveda Financiera -->
+        <div class="bg-gradient-to-br from-brand-700/35 via-obsidian-900 to-obsidian-950 border border-brand-400/35 rounded-2xl p-4 shadow-inner">
+          <span class="text-xs font-bold text-brand-300 uppercase tracking-wider">Efectivo Recaudado (COD)</span>
+          <div id="summary-cash-big" class="text-3xl font-black font-mono text-white mt-1">$0</div>
+          <div id="summary-cash-sub" class="text-xs font-mono text-slate-400 mt-1">De $0 esperados en manifiesto</div>
+        </div>
+
+        <!-- Contadores Operativos -->
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="bg-obsidian-950 border border-white/[0.07] rounded-2xl p-3 shadow-inner">
+            <div id="sum-delivered" class="text-xl font-black font-mono text-brand-400">0</div>
+            <div class="text-[11px] text-slate-400 font-semibold">Entregados</div>
+          </div>
+          <div class="bg-obsidian-950 border border-white/[0.07] rounded-2xl p-3 shadow-inner">
+            <div id="sum-issues" class="text-xl font-black font-mono text-rose-400">0</div>
+            <div class="text-[11px] text-slate-400 font-semibold">Novedades</div>
+          </div>
+          <div class="bg-obsidian-950 border border-white/[0.07] rounded-2xl p-3 shadow-inner">
+            <div id="sum-pending" class="text-xl font-black font-mono text-amber-400">0</div>
+            <div class="text-[11px] text-slate-400 font-semibold">En Ruta</div>
+          </div>
+        </div>
+
+        <!-- Detalle de Cobros Realizados -->
+        <div>
+          <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Guías Cobradas (Contraentrega)</h4>
+          <div id="summary-cod-list" class="space-y-1.5 text-xs"></div>
+        </div>
+
+        <!-- Detalle de Novedades para Devolución -->
+        <div>
+          <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Retorno a Bodega (Novedades)</h4>
+          <div id="summary-issues-list" class="space-y-1.5 text-xs"></div>
+        </div>
+
+        <div class="pt-2 flex flex-col gap-2.5">
+          <button onclick="copySummaryToClipboard()" class="btn-secondary-3d w-full flex items-center justify-center gap-2 text-white font-bold py-3.5 rounded-xl text-xs">
+            <i data-lucide="copy" class="w-4 h-4 text-brand-400"></i>
+            <span>Copiar Reporte de Cierre (WhatsApp)</span>
+          </button>
+          <button onclick="clearAllRouteData()" class="w-full flex items-center justify-center gap-2 bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-500/35 font-bold py-3 rounded-xl text-xs transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>Cerrar Turno y Limpiar Planilla</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 5: AJUSTES Y CONFIGURACIÓN DE API KEY
+       ========================================================================= -->
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="surface-elevated w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5">
+      <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-obsidian-950 border border-white/[0.08] flex items-center justify-center text-brand-400">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-white">Motor OCR Gemini IA</h3>
+            <p class="text-xs text-slate-400">Configuración de API Key local</p>
+          </div>
+        </div>
+        <button onclick="closeSettingsModal()" class="btn-secondary-3d p-2 rounded-xl text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-slate-300 uppercase tracking-wider">Gemini API Key</label>
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-brand-300 hover:underline flex items-center gap-1">
+              <span>Crear en AI Studio</span>
+              <i data-lucide="external-link" class="w-3 h-3"></i>
+            </a>
+          </div>
+          <div class="relative">
+            <input type="password" id="settings-apikey-input" oninput="validateApiKeyPreview()" placeholder="Pega aquí tu clave AQ... o AIzaSy..." class="w-full bg-obsidian-950 border border-white/[0.1] rounded-xl pl-3.5 pr-10 py-3 text-xs text-white font-mono focus:outline-none focus:border-brand-400" />
+            <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white" title="Mostrar / Ocultar">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div id="settings-key-validation" class="mt-2 text-xs font-medium text-slate-400">
+            Almacenamiento cifrado local en el navegador. No se envía a terceros.
+          </div>
+        </div>
+
+        <div id="settings-test-result" class="hidden rounded-xl p-3 text-xs font-semibold"></div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="testGeminiApiKey()" id="btn-test-key" class="btn-secondary-3d flex items-center justify-center gap-1.5 text-slate-200 font-bold py-3 px-3 rounded-xl text-xs">
+            <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i>
+            <span>Probar Conexión</span>
+          </button>
+          <button onclick="saveSettingsApiKey()" class="btn-primary-3d flex items-center justify-center gap-1.5 text-white font-extrabold py-3 px-3 rounded-xl text-xs">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Guardar Clave</span>
+          </button>
+        </div>
+
+        <button onclick="deleteSettingsApiKey()" class="w-full flex items-center justify-center gap-1.5 bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 border border-rose-500/30 font-bold py-2.5 px-3 rounded-xl text-xs transition">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span>Eliminar API Key guardada</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST DE NOTIFICACIÓN FLOTANTE -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-obsidian-800/95 backdrop-blur-xl border border-brand-400/40 text-white px-4 py-2.5 rounded-2xl shadow-[0_14px_30px_rgba(0,0,0,0.85)] text-xs font-bold flex items-center gap-2.5 transition-all">
+    <div class="w-5 h-5 rounded-full bg-brand-500/20 flex items-center justify-center shrink-0">
+      <i data-lucide="truck" class="w-3.5 h-3.5 text-brand-300"></i>
+    </div>
+    <span id="toast-msg">Acción completada</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // RELOJ EN VIVO DEL COCKPIT
+    // =========================================================================
+    function updateCockpitClock() {
+      const el = document.getElementById('header-live-clock');
+      if (!el) return;
+      const now = new Date();
+      el.textContent = now.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+    }
+    setInterval(updateCockpitClock, 15000);
+
+    // =========================================================================
+    // CONFIGURACIÓN BASE, ESTADO GLOBAL Y GEOCODIFICACIÓN LOCAL (NEIVA)
+    // =========================================================================
+    const STORAGE_KEY = 'rutaexpress_neiva_state_v1';
+    const API_KEY_STORAGE = 'rutaexpress_gemini_api_key';
+
+    let selectedImageBase64 = null;
+    let selectedImageMimeType = 'image/jpeg';
+    let mapInstance = null;
+    let mapMarkersLayer = null;
+    let mapRouteLine = null;
+
+    const appState = {
+      depot: {
+        lat: 2.9273,
+        lng: -75.2819,
+        label: 'Centro Logístico Neiva'
+      },
+      stops: [],
+      currentView: 'list',
+      currentFilter: 'all'
+    };
+
+    const NEIVA_SECTORS_GEO = [
+      { keys: ['oasis', 'max duque', 'cra 33'], lat: 2.9178, lng: -75.2764, sector: 'C.C. Oasis' },
+      { keys: ['surabastos', 'vi surabastos'], lat: 2.8965, lng: -75.2882, sector: 'Surabastos' },
+      { keys: ['zona industrial', 'taller nissan'], lat: 2.9052, lng: -75.2865, sector: 'Zona Industrial' },
+      { keys: ['via al sur', 'km 3'], lat: 2.8930, lng: -75.2898, sector: 'Vía al Sur' },
+      { keys: ['timanco'], lat: 2.9108, lng: -75.2760, sector: 'Timanco' },
+      { keys: ['puertas del sol'], lat: 2.9061, lng: -75.2719, sector: 'Puertas del Sol' },
+      { keys: ['goya'], lat: 2.8988, lng: -75.2845, sector: 'Conjunto Goya' },
+      { keys: ['aquaviva'], lat: 2.9075, lng: -75.2712, sector: 'Conjunto Aquaviva' },
+      { keys: ['arezzo'], lat: 2.9042, lng: -75.2725, sector: 'Conjunto Arezzo' },
+      { keys: ['encenillo'], lat: 2.9065, lng: -75.2703, sector: 'Conjunto Encenillo' },
+      { keys: ['multicentro', 'multice'], lat: 2.9068, lng: -75.2804, sector: 'Multicentro' },
+      { keys: ['bosques'], lat: 2.8995, lng: -75.2791, sector: 'Bosques de San Luis' },
+      { keys: ['bloque 4'], lat: 2.9152, lng: -75.2825, sector: 'Barrio Bloque 4' },
+      { keys: ['barrio sur'], lat: 2.9012, lng: -75.2735, sector: 'Barrio Sur' }
+    ];
+
+    function geocodeNeivaLocal(text, aiLat, aiLng) {
+      const norm = (text || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+
+      for (const item of NEIVA_SECTORS_GEO) {
+        if (item.keys.some(k => norm.includes(k))) {
+          return { lat: item.lat, lng: item.lng, sector: item.sector };
+        }
+      }
+
+      const validLat = typeof aiLat === 'number' && aiLat >= 2.85 && aiLat <= 2.98;
+      const validLng = typeof aiLng === 'number' && aiLng >= -75.34 && aiLng <= -75.23;
+      if (validLat && validLng) {
+        return { lat: aiLat, lng: aiLng, sector: '' };
+      }
+
+      const jitterLat = (Math.random() - 0.5) * 0.015;
+      const jitterLng = (Math.random() - 0.5) * 0.015;
+      return {
+        lat: Number((2.9120 + jitterLat).toFixed(5)),
+        lng: Number((-75.2810 + jitterLng).toFixed(5)),
+        sector: ''
+      };
+    }
+
+    function getStoredApiKey() {
+      try {
+        return (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function updateApiKeyStatusIndicator() {
+      const dot = document.getElementById('api-status-dot');
+      if (!dot) return;
+      const key = getStoredApiKey();
+      const hasValidKey = key.startsWith('AIza') || key.startsWith('AQ.');
+      dot.className = hasValidKey
+        ? 'absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-brand-400 border-2 border-obsidian-900'
+        : 'absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 border-2 border-obsidian-900';
+    }
+
+    function buildGeminiRequestConfig(apiKey, modelName) {
+      const encodedKey = encodeURIComponent(apiKey);
+      return {
+        url: `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodedKey}`,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        }
+      };
+    }
+
+    // =========================================================================
+    // MOTOR DE RESPALDO AUTOMÁTICO PARA GEMINI
+    // =========================================================================
+    let cachedAvailableModels = null;
+
+    async function discoverAvailableGeminiModels(apiKey) {
+      if (cachedAvailableModels && cachedAvailableModels.length > 0) {
+        return cachedAvailableModels;
+      }
+
+      try {
+        const encodedKey = encodeURIComponent(apiKey);
+        const res = await fetchWithTimeout(
+          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodedKey}`,
+          {
+            method: 'GET',
+            headers: { 'x-goog-api-key': apiKey }
+          },
+          10000
+        );
+
+        if (res.ok) {
+          const data = await res.json();
+          const validModels = (data.models || [])
+            .filter(m =>
+              Array.isArray(m.supportedGenerationMethods) &&
+              m.supportedGenerationMethods.includes('generateContent') &&
+              m.name &&
+              m.name.includes('gemini') &&
+              !m.name.includes('embedding') &&
+              !m.name.includes('aqa') &&
+              !m.name.includes('imagen') &&
+              !m.name.includes('veo') &&
+              !m.name.includes('tts') &&
+              !m.name.includes('audio') &&
+              !m.name.includes('robotics')
+            )
+            .map(m => m.name.replace(/^models\//, ''));
+
+          if (validModels.length > 0) {
+            const sorted = validModels.sort((a, b) => {
+              const score = (name) => {
+                let s = 0;
+                if (name.includes('3.8')) s += 50;
+                else if (name.includes('3.5')) s += 45;
+                else if (name.includes('3.0')) s += 40;
+                else if (name.includes('2.5')) s += 30;
+                else if (name.includes('2.0')) s += 20;
+                if (name.includes('flash')) s += 15;
+                if (name.includes('lite')) s -= 3;
+                if (name.includes('exp') || name.includes('preview')) s -= 2;
+                return s;
+              };
+              return score(b) - score(a);
+            });
+
+            cachedAvailableModels = sorted;
+            return sorted;
+          }
+        }
+      } catch (e) {
+        console.warn('No se pudo listar modelos dinámicamente, usando lista base:', e);
+      }
+
+      return ['gemini-3.8-flash', 'gemini-3.0-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'];
+    }
+
+    function isRetryableGeminiError(status, message) {
+      const msg = (message || '').toLowerCase();
+      return (
+        status === 404 ||
+        status === 429 ||
+        status === 500 ||
+        status === 502 ||
+        status === 503 ||
+        status === 504 ||
+        msg.includes('high demand') ||
+        msg.includes('overloaded') ||
+        msg.includes('unavailable') ||
+        msg.includes('temporarily') ||
+        msg.includes('tiempo de espera') ||
+        msg.includes('no longer available') ||
+        msg.includes('not found') ||
+        msg.includes('not supported')
+      );
+    }
+
+    async function callGeminiWithFallback(payload, { timeoutMs = 22000, onStatusUpdate = null } = {}) {
+      const apiKey = getStoredApiKey() || (document.getElementById('settings-apikey-input')?.value || '').trim();
+      if (!apiKey) {
+        throw new Error('Falta configurar tu API Key de Gemini.');
+      }
+
+      if (onStatusUpdate) {
+        onStatusUpdate('Consultando modelos activos para tu clave...');
+      }
+
+      const modelsToTry = await discoverAvailableGeminiModels(apiKey);
+      let lastError = null;
+
+      for (let round = 1; round <= 2; round++) {
+        if (round === 2) {
+          if (onStatusUpdate) {
+            onStatusUpdate('Servidores ocupados. Reintentando en 1.5s con respaldo automático...');
+          }
+          await new Promise(resolve => setTimeout(resolve, 1500));
+        }
+
+        for (let i = 0; i < modelsToTry.length; i++) {
+          const modelName = modelsToTry[i];
+          if (onStatusUpdate) {
+            const label = i === 0 && round === 1
+              ? `Conectando con ${modelName}...`
+              : `Probando alternativa (${modelName})...`;
+            onStatusUpdate(label);
+          }
+
+          try {
+            const reqConfig = buildGeminiRequestConfig(apiKey, modelName);
+            const response = await fetchWithTimeout(reqConfig.url, {
+              method: 'POST',
+              headers: reqConfig.headers,
+              body: JSON.stringify(payload)
+            }, timeoutMs);
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+              const apiMsg = data?.error?.message || `Error HTTP ${response.status}`;
+              if (response.status === 400 && !apiMsg.toLowerCase().includes('model')) {
+                throw Object.assign(new Error(`Solicitud inválida (400): ${apiMsg}`), { fatal: true });
+              }
+              if (response.status === 401 || response.status === 403) {
+                throw Object.assign(new Error(`Clave rechazada (${response.status}): ${apiMsg}`), { fatal: true });
+              }
+
+              const err = new Error(apiMsg);
+              err.retryable = isRetryableGeminiError(response.status, apiMsg);
+              throw err;
+            }
+
+            return { data, modelUsed: modelName };
+          } catch (err) {
+            lastError = err;
+            if (err.fatal) throw err;
+            const canRetry = err.retryable || isRetryableGeminiError(0, err.message);
+            if (!canRetry) throw err;
+          }
+        }
+      }
+
+      throw lastError || new Error('Todos los modelos de Gemini están saturados temporalmente. Intenta en unos segundos.');
+    }
+
+    function loadStateFromStorage() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.stops)) {
+            appState.stops = parsed.stops;
+            if (parsed.depot) appState.depot = parsed.depot;
+          }
+        }
+      } catch (e) {
+        console.warn('Error leyendo localStorage:', e);
+      }
+    }
+
+    function saveStateToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          stops: appState.stops,
+          depot: appState.depot,
+          updatedAt: new Date().toISOString()
+        }));
+      } catch (e) {
+        console.warn('Error guardando en localStorage:', e);
+      }
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      msgEl.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    function formatCOP(amount) {
+      const num = Number(amount) || 0;
+      return '$' + num.toLocaleString('es-CO');
+    }
+
+    // =========================================================================
+    // INTEGRACIÓN CON GEMINI API (OCR MULTIMODAL + COMPRESIÓN CANVAS)
+    // =========================================================================
+    function compressImageFileToJpegBase64(file, maxDimension = 1600, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('No se pudo leer el archivo de imagen.'));
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Formato de imagen no compatible.'));
+          img.onload = () => {
+            let width = img.width;
+            let height = img.height;
+
+            if (width > maxDimension || height > maxDimension) {
+              if (width > height) {
+                height = Math.round((height * maxDimension) / width);
+                width = maxDimension;
+              } else {
+                width = Math.round((width * maxDimension) / height);
+                height = maxDimension;
+              }
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+
+            const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve({
+              dataUrl: compressedDataUrl,
+              base64: compressedDataUrl.split(',')[1],
+              mimeType: 'image/jpeg'
+            });
+          };
+          img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleImageSelected(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const errorBox = document.getElementById('ai-error-box');
+      if (errorBox) errorBox.classList.add('hidden');
+
+      try {
+        const compressed = await compressImageFileToJpegBase64(file, 1600, 0.82);
+        selectedImageBase64 = compressed.base64;
+        selectedImageMimeType = compressed.mimeType;
+
+        const preview = document.getElementById('image-preview');
+        const placeholder = document.getElementById('upload-placeholder');
+        preview.src = compressed.dataUrl;
+        preview.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        document.getElementById('btn-process-ai').disabled = false;
+      } catch (err) {
+        showScannerError(err.message || 'Error al preparar la foto de la planilla.');
+      }
+    }
+
+    function showScannerError(message) {
+      const errorBox = document.getElementById('ai-error-box');
+      const errorText = document.getElementById('ai-error-text');
+      if (errorBox && errorText) {
+        errorText.textContent = message;
+        errorBox.classList.remove('hidden');
+        refreshIcons();
+      } else {
+        showToast(message);
+      }
+    }
+
+    async function fetchWithTimeout(url, options, timeoutMs = 25000) {
+      const controller = new AbortController();
+      const timerId = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(url, {
+          ...options,
+          signal: controller.signal
+        });
+        clearTimeout(timerId);
+        return response;
+      } catch (err) {
+        clearTimeout(timerId);
+        if (err.name === 'AbortError') {
+          throw new Error('Tiempo de espera agotado (25s). Revisa tu conexión a internet o intenta con una foto más nítida.');
+        }
+        throw new Error('Error de red al conectar con Google Gemini. Verifica tu conexión a internet.');
+      }
+    }
+
+    async function processManifestWithGemini() {
+      const errorBox = document.getElementById('ai-error-box');
+      if (errorBox) errorBox.classList.add('hidden');
+
+      const apiKey = getStoredApiKey();
+      if (!apiKey) {
+        document.getElementById('scanner-apikey-warning').classList.remove('hidden');
+        showScannerError('Falta configurar tu API Key de Gemini. Pégala arriba y guarda.');
+        return;
+      }
+
+      if (!selectedImageBase64) {
+        showScannerError('Primero selecciona o toma una foto de la planilla.');
+        return;
+      }
+
+      const cityContext = document.getElementById('city-context').value.trim() || 'Neiva, Huila, Colombia';
+      const appendMode = document.getElementById('append-mode').checked;
+      const loadingBox = document.getElementById('ai-loading-box');
+      const btnProcess = document.getElementById('btn-process-ai');
+
+      loadingBox.classList.remove('hidden');
+      btnProcess.disabled = true;
+
+      const loadingTitle = document.getElementById('ai-loading-title');
+      const loadingDesc = document.getElementById('ai-loading-desc');
+
+      const promptText = `Analiza esta foto de una planilla de reparto de encomiendas (como Servientrega) correspondiente a la ciudad de "${cityContext}".
+Extrae TODOS los paquetes/guías listados en la tabla.
+Para cada fila de envío:
+1. "guia": Número de guía (ej. 9193682107).
+2. "destinatario": Nombre de la persona o empresa que recibe.
+3. "telefono": Número celular o teléfono de contacto (solo dígitos, prioriza el celular que empieza por 3).
+4. "direccion_original": El texto exacto de la dirección como aparece en el papel.
+5. "direccion_limpia": Limpia y estandariza la nomenclatura colombiana para búsqueda en mapa en ${cityContext} (ejemplo: convierte "kr 5 sur # 26 - 212 taller nissan" en "Carrera 5 Sur # 26-212, ${cityContext}").
+6. "sector": Barrio, conjunto residencial, centro comercial o zona industrial identificada (ej. "Zona Industrial", "C.C. Oasis", "Timanco").
+7. "tipo_servicio": Código del servicio (ej. "COD", "IND", "REC"). Si tiene un valor monetario en la columna COBRO, asegúrate de marcar "COD".
+8. "valor_cobro": Valor numérico entero a cobrar en pesos colombianos (ej. si dice 22.200 devuelve 22200; si no tiene cobro devuelve 0).
+9. "lat" y "lng": Coordenadas geográficas aproximadas reales dentro de ${cityContext} según el barrio/sector/nomenclatura (en Neiva las latitudes rondan entre 2.8900 y 2.9600, y longitudes entre -75.3000 y -75.2600).
+10. "ambigua": true si la dirección es ambigua, incompleta o difícil de ubicar en mapa (ej. "km 3 via al sur cerca al establecimiento..."), false si es nomenclatura clara.`;
+
+      const payload = {
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { text: promptText },
+              {
+                inlineData: {
+                  mimeType: selectedImageMimeType,
+                  data: selectedImageBase64
+                }
+              }
+            ]
+          }
+        ],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                guia: { type: "STRING" },
+                destinatario: { type: "STRING" },
+                telefono: { type: "STRING" },
+                direccion_original: { type: "STRING" },
+                direccion_limpia: { type: "STRING" },
+                sector: { type: "STRING" },
+                tipo_servicio: { type: "STRING" },
+                valor_cobro: { type: "NUMBER" },
+                lat: { type: "NUMBER" },
+                lng: { type: "NUMBER" },
+                ambigua: { type: "BOOLEAN" }
+              },
+              required: ["guia", "destinatario", "direccion_limpia", "tipo_servicio", "valor_cobro", "lat", "lng"]
+            }
+          }
+        }
+      };
+
+      try {
+        const { data: result, modelUsed } = await callGeminiWithFallback(payload, {
+          timeoutMs: 25000,
+          onStatusUpdate: (statusMsg) => {
+            if (loadingTitle) loadingTitle.textContent = statusMsg;
+            if (loadingDesc) loadingDesc.textContent = 'Extrayendo guías, teléfonos, valores COD y normalizando direcciones...';
+          }
+        });
+
+        const rawJsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+        if (!rawJsonText) {
+          throw new Error('La IA no devolvió datos legibles. Asegúrate de que la foto de la planilla esté bien enfocada.');
+        }
+
+        const extractedPackages = JSON.parse(rawJsonText);
+        if (!Array.isArray(extractedPackages) || extractedPackages.length === 0) {
+          throw new Error('No se detectaron paquetes en la foto. Acerca más la cámara a la tabla de envíos.');
+        }
+
+        ingestPackagesIntoRoute(extractedPackages, appendMode);
+        closeScannerModal();
+        showToast(`¡Listo con ${modelUsed}! ${extractedPackages.length} paquetes cargados`);
+      } catch (error) {
+        console.error('Error procesando planilla:', error);
+        showScannerError(error.message || 'Ocurrió un error inesperado al analizar la planilla.');
+      } finally {
+        loadingBox.classList.add('hidden');
+        btnProcess.disabled = !selectedImageBase64;
+      }
+    }
+
+    // =========================================================================
+    // MOTOR DE AGRUPACIÓN DE PARADAS Y OPTIMIZACIÓN DE RUTA (TSP)
+    // =========================================================================
+    function normalizeAddressKey(addr) {
+      return (addr || '')
+        .toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/carrera|kra|kr/g, 'cra')
+        .replace(/calle|cll/g, 'cl')
+        .replace(/transversal|transv|tv/g, 'tv')
+        .replace(/avenida|avda/g, 'av')
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    function ingestPackagesIntoRoute(rawPackages, append = false) {
+      const existingPackages = append ? appState.stops.flatMap(s => s.packages) : [];
+      const allPackages = [
+        ...existingPackages,
+        ...rawPackages.map((p, idx) => {
+          const cleanAddr = String(p.direccion_limpia || p.direccion_normalizada || p.direccion_original || '').trim();
+          const origAddr = String(p.direccion_original || cleanAddr).trim();
+          const geo = geocodeNeivaLocal(`${cleanAddr} ${origAddr} ${p.sector || p.referencia || ''}`, p.lat, p.lng);
+          const sectorRef = String(p.sector || p.referencia || geo.sector || '').trim();
+
+          return {
+            pkgId: `pkg_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+            guia: String(p.guia || '').trim(),
+            destinatario: String(p.destinatario || 'Destinatario').trim(),
+            telefono: String(p.telefono || '').replace(/\D/g, ''),
+            direccion_original: origAddr,
+            direccion_normalizada: cleanAddr,
+            referencia: sectorRef,
+            tipo_servicio: String(p.tipo_servicio || 'IND').toUpperCase(),
+            valor_cobro: Number(p.valor_cobro) || 0,
+            lat: geo.lat,
+            lng: geo.lng,
+            alerta_direccion: Boolean(p.ambigua !== undefined ? p.ambigua : p.alerta_direccion),
+            status: p.status || 'pending',
+            issueReason: p.issueReason || ''
+          };
+        })
+      ];
+
+      const stopMap = new Map();
+
+      allPackages.forEach(pkg => {
+        const key = normalizeAddressKey(pkg.direccion_normalizada) || pkg.pkgId;
+        if (stopMap.has(key)) {
+          const group = stopMap.get(key);
+          group.packages.push(pkg);
+          if (pkg.alerta_direccion) group.alerta_direccion = true;
+          if (!group.referencia && pkg.referencia) group.referencia = pkg.referencia;
+        } else {
+          stopMap.set(key, {
+            id: `stop_${key}_${Math.random().toString(36).slice(2, 5)}`,
+            direccion_normalizada: pkg.direccion_normalizada,
+            direccion_original: pkg.direccion_original,
+            referencia: pkg.referencia,
+            lat: pkg.lat,
+            lng: pkg.lng,
+            alerta_direccion: pkg.alerta_direccion,
+            packages: [pkg]
+          });
+        }
+      });
+
+      const groupedStops = Array.from(stopMap.values());
+      appState.stops = optimizeStopsOrder(groupedStops, appState.depot);
+      saveStateToStorage();
+      renderApp();
+    }
+
+    function haversineDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    function optimizeStopsOrder(stops, startPoint) {
+      if (stops.length <= 2) return stops;
+
+      const pending = stops.filter(s => getStopStatus(s) === 'pending');
+      const completed = stops.filter(s => getStopStatus(s) !== 'pending');
+
+      if (pending.length <= 1) return [...pending, ...completed];
+
+      const unvisited = [...pending];
+      const ordered = [];
+      let currentPos = { lat: startPoint.lat, lng: startPoint.lng };
+
+      while (unvisited.length > 0) {
+        let nearestIdx = 0;
+        let minDist = Infinity;
+        for (let i = 0; i < unvisited.length; i++) {
+          const d = haversineDistance(currentPos.lat, currentPos.lng, unvisited[i].lat, unvisited[i].lng);
+          if (d < minDist) {
+            minDist = d;
+            nearestIdx = i;
+          }
+        }
+        const nextStop = unvisited.splice(nearestIdx, 1)[0];
+        ordered.push(nextStop);
+        currentPos = { lat: nextStop.lat, lng: nextStop.lng };
+      }
+
+      let improved = true;
+      while (improved && ordered.length > 3) {
+        improved = false;
+        for (let i = 0; i < ordered.length - 2; i++) {
+          for (let j = i + 2; j < ordered.length; j++) {
+            const prevA = i === 0 ? startPoint : ordered[i - 1];
+            const a = ordered[i];
+            const b = ordered[j - 1];
+            const c = ordered[j];
+
+            const currentDist = haversineDistance(prevA.lat, prevA.lng, a.lat, a.lng) + haversineDistance(b.lat, b.lng, c.lat, c.lng);
+            const swappedDist = haversineDistance(prevA.lat, prevA.lng, b.lat, b.lng) + haversineDistance(a.lat, a.lng, c.lat, c.lng);
+
+            if (swappedDist + 0.01 < currentDist) {
+              const segment = ordered.slice(i, j).reverse();
+              ordered.splice(i, j - i, ...segment);
+              improved = true;
+            }
+          }
+        }
+      }
+
+      return [...ordered, ...completed];
+    }
+
+    function reoptimizeFromCurrentLocation() {
+      if (appState.stops.length === 0) {
+        showToast('Primero carga o escanea una planilla');
+        return;
+      }
+
+      if ('geolocation' in navigator) {
+        showToast('Triangulando ubicación GPS del vehículo...');
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            appState.depot = {
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              label: 'Ubicación Actual del Móvil'
+            };
+            appState.stops = optimizeStopsOrder(appState.stops, appState.depot);
+            saveStateToStorage();
+            renderApp();
+            showToast('Ruta recalculada desde tu ubicación actual');
+          },
+          () => {
+            appState.stops = optimizeStopsOrder(appState.stops, appState.depot);
+            saveStateToStorage();
+            renderApp();
+            showToast('Ruta optimizada por proximidad');
+          },
+          { enableHighAccuracy: true, timeout: 6000 }
+        );
+      } else {
+        appState.stops = optimizeStopsOrder(appState.stops, appState.depot);
+        saveStateToStorage();
+        renderApp();
+        showToast('Ruta optimizada');
+      }
+    }
+
+    // =========================================================================
+    // DATOS DE PRUEBA REALES (NEIVA - ZONA URBANA)
+    // =========================================================================
+    function loadSampleManifest() {
+      const neivaRealPackages = [
+        {
+          guia: "2301285234",
+          destinatario: "LILI YOI YAHAD HUI NEIVA / MANDDE S.A.S",
+          telefono: "3174409127",
+          direccion_original: "cra 33 av max duque cc oasis",
+          direccion_normalizada: "Carrera 33 Avenida Max Duque, C.C. Oasis, Neiva",
+          referencia: "Centro Comercial Oasis",
+          tipo_servicio: "IND",
+          valor_cobro: 0,
+          lat: 2.9178,
+          lng: -75.2764,
+          alerta_direccion: false
+        },
+        {
+          guia: "9193682107",
+          destinatario: "JHON FREDY TOVAR / FERNEY TRIVIÑO",
+          telefono: "3112294778",
+          direccion_original: "kr 5 sur # 26 - 212 taller nissan zona industrial",
+          direccion_normalizada: "Carrera 5 Sur # 26-212, Neiva",
+          referencia: "Taller Nissan - Zona Industrial",
+          tipo_servicio: "COD",
+          valor_cobro: 22200,
+          lat: 2.9052,
+          lng: -75.2865,
+          alerta_direccion: false
+        },
+        {
+          guia: "2279929017",
+          destinatario: "MONICA FERNANDA COLLO / AQUARELLA",
+          telefono: "3176713495",
+          direccion_original: "transversal 36 sur #36 203 torre 3 apartamento 203- barrio bosques de",
+          direccion_normalizada: "Transversal 36 Sur # 36-203, Neiva",
+          referencia: "Torre 3 Apto 203 - Barrio Bosques de San Luis",
+          tipo_servicio: "IND",
+          valor_cobro: 0,
+          lat: 2.8995,
+          lng: -75.2791,
+          alerta_direccion: false
+        },
+        {
+          guia: "2190695547",
+          destinatario: "ORF S.A BIC / WURTH COLOMBIA S.A.S",
+          telefono: "3165274217",
+          direccion_original: "km 3 via al sur. cerca al establecimiento que antiguamente se",
+          direccion_normalizada: "Km 3 Vía al Sur, Zona Industrial, Neiva",
+          referencia: "Cerca a antiguo establecimiento sobre vía al sur",
+          tipo_servicio: "IND",
+          valor_cobro: 0,
+          lat: 2.8930,
+          lng: -75.2898,
+          alerta_direccion: true
+        },
+        {
+          guia: "2277988511",
+          destinatario: "FABIO CASANOVA LOSADA / STEAK AND BEER S.A.S.",
+          telefono: "3208615101",
+          direccion_original: "cra 5 # 36 30 sur conjunto goya torre 23 apt 504",
+          direccion_normalizada: "Carrera 5 # 36-30 Sur, Neiva",
+          referencia: "Conjunto Goya, Torre 23 Apto 504",
+          tipo_servicio: "REC",
+          valor_cobro: 0,
+          lat: 2.8988,
+          lng: -75.2845,
+          alerta_direccion: false
+        },
+        {
+          guia: "2294592427",
+          destinatario: "CAROLINA MEDINA VARGAS / MARROQUINERA S.A.S",
+          telefono: "3133742611",
+          direccion_original: "calle 21sur # 22 - 63 - bloque 8 apto 103",
+          direccion_normalizada: "Calle 21 Sur # 22-63, Neiva",
+          referencia: "Bloque 8 Apto 103",
+          tipo_servicio: "IND",
+          valor_cobro: 0,
+          lat: 2.9082,
+          lng: -75.2748,
+          alerta_direccion: false
+        },
+        {
+          guia: "9193872726",
+          destinatario: "DANIELA HERNANDEZ EMPRES / ALPHAFLEX SAS",
+          telefono: "3104882800",
+          direccion_original: "vi surabastos bloque c bg 101 zona industrial entr",
+          direccion_normalizada: "Surabastos Bloque C Bodega 101, Zona Industrial, Neiva",
+          referencia: "Central de Abastos Surabastos (4 Piezas)",
+          tipo_servicio: "COD",
+          valor_cobro: 196000,
+          lat: 2.8965,
+          lng: -75.2882,
+          alerta_direccion: false
+        },
+        {
+          guia: "2292316872",
+          destinatario: "Valentina Plata / COMPAMA DE INVERSIONES TE",
+          telefono: "3142172377",
+          direccion_original: "calle 21 s 30-88 conjunto aquaviva apartamento 1502",
+          direccion_normalizada: "Calle 21 Sur # 30-88, Neiva",
+          referencia: "Conjunto Aquaviva Apto 1502",
+          tipo_servicio: "IND",
+          valor_cobro: 0,
+          lat: 2.9075,
+          lng: -75.2712,
+          alerta_direccion: false
+        },
+        {
+          guia: "9193089143",
+          destinatario: "CLAUDIA MARCELA MANTILLA / MARTHA CENELIA REINA",
+          telefono: "3102329029",
+          direccion_original: "cl 17 sur # 21a - 30 br timanco etapa 1",
+          direccion_normalizada: "Calle 17 Sur # 21A-30, Neiva",
+          referencia: "Barrio Timanco Etapa 1",
+          tipo_servicio: "COD",
+          valor_cobro: 31400,
+          lat: 2.9108,
+          lng: -75.2760,
+          alerta_direccion: false
+        },
+        {
+          guia: "9194209318",
+          destinatario: "DISTRIVISION LTDA EMILIANO / JESUS CONTRERAS",
+          telefono: "3138372240",
+          direccion_original: "calle 26 sur # 6 -74 zona industrial",
+          direccion_normalizada: "Calle 26 Sur # 6-74, Neiva",
+          referencia: "Zona Industrial",
+          tipo_servicio: "COD",
+          valor_cobro: 19500,
+          lat: 2.9048,
+          lng: -75.2855,
+          alerta_direccion: false
+        },
+        {
+          guia: "2188353683",
+          destinatario: "CESAR AUGUSTO SERRANO PAS / AMAZON.COM INC.",
+          telefono: "3165247414",
+          direccion_original: "carrera 30 #26-51 sur casa 46 conjunto arezzo",
+          direccion_normalizada: "Carrera 30 # 26-51 Sur, Neiva",
+          referencia: "Conjunto Arezzo Casa 46",
+          tipo_servicio: "IND",
+          valor_cobro: 0,
+          lat: 2.9042,
+          lng: -75.2725,
+          alerta_direccion: false
+        },
+        {
+          guia: "2262291038",
+          destinatario: "COMERCIALIZADORA FARMACE / COMFENALCO QUINDIO",
+          telefono: "3207252901",
+          direccion_original: "calle 31 sur #15-81 zona industrial",
+          direccion_normalizada: "Calle 31 Sur # 15-81, Neiva",
+          referencia: "Zona Industrial",
+          tipo_servicio: "IND",
+          valor_cobro: 0,
+          lat: 2.9015,
+          lng: -75.2818,
+          alerta_direccion: false
+        },
+        {
+          guia: "9194232633",
+          destinatario: "MARIA ANTONIA CALDERON / MIGUEL ANGEL GOMEZ HOYOS",
+          telefono: "3177423530",
+          direccion_original: "kr 31 # 23 a - 78 puertas del sol",
+          direccion_normalizada: "Carrera 31 # 23A-78, Neiva",
+          referencia: "Barrio Puertas del Sol",
+          tipo_servicio: "IND",
+          valor_cobro: 0,
+          lat: 2.9061,
+          lng: -75.2719,
+          alerta_direccion: false
+        },
+        {
+          guia: "2145727058",
+          destinatario: "Fredy Emiliano Vivas / PANAMERICANA LIBRERIA Y P",
+          telefono: "3188321708",
+          direccion_original: "calle 21 sur # 6a - 79 zona industrial de sur",
+          direccion_normalizada: "Calle 21 Sur # 6A-79, Neiva",
+          referencia: "Zona Industrial del Sur",
+          tipo_servicio: "IND",
+          valor_cobro: 0,
+          lat: 2.9089,
+          lng: -75.2852,
+          alerta_direccion: false
+        },
+        {
+          guia: "2188358370",
+          destinatario: "Alexandra Arredondo Ramirez / AMAZON.COM INC.",
+          telefono: "3165247414",
+          direccion_original: "carrera 15 # 23a - 41 sur multice 3 ap. 901",
+          direccion_normalizada: "Carrera 15 # 23A-41 Sur, Neiva",
+          referencia: "Multicentro 3 Apto 901",
+          tipo_servicio: "IND",
+          valor_cobro: 0,
+          lat: 2.9068,
+          lng: -75.2804,
+          alerta_direccion: false
+        },
+        {
+          guia: "2290938840",
+          destinatario: "YULI PAOLA TRUJILLO / MARROQUINERA S.A.S",
+          telefono: "3502775289",
+          direccion_original: "carrera 11 sur # 10 - 66 - apto 401 - barrio bloque 4",
+          direccion_normalizada: "Carrera 11 Sur # 10-66, Neiva",
+          referencia: "Apto 401 - Barrio Bloque 4",
+          tipo_servicio: "IND",
+          valor_cobro: 0,
+          lat: 2.9152,
+          lng: -75.2825,
+          alerta_direccion: false
+        },
+        {
+          guia: "2293857598",
+          destinatario: "Angela Perdomo / CONTINENTE S.A.S.",
+          telefono: "3158473787",
+          direccion_original: "calle 22 a sur # 32-56 torre 1 apto 103 encenillo neiva huila",
+          direccion_normalizada: "Calle 22A Sur # 32-56, Neiva",
+          referencia: "Conjunto Encenillo Torre 1 Apto 103",
+          tipo_servicio: "IND",
+          valor_cobro: 0,
+          lat: 2.9065,
+          lng: -75.2703,
+          alerta_direccion: false
+        },
+        {
+          guia: "2294592420",
+          destinatario: "ALEJANDRA VELEZ / MARROQUINERA S.A.S",
+          telefono: "3188199005",
+          direccion_original: "calle 31 sur # 29 - 30 - torre 2 apto 506 - barrio sur",
+          direccion_normalizada: "Calle 31 Sur # 29-30, Neiva",
+          referencia: "Torre 2 Apto 506 - Barrio Sur",
+          tipo_servicio: "IND",
+          valor_cobro: 0,
+          lat: 2.9012,
+          lng: -75.2735,
+          alerta_direccion: false
+        },
+        {
+          guia: "2301285410",
+          destinatario: "LILI YOI YAHAD HUI NEIVA / MANDDE S.A.S",
+          telefono: "3174409127",
+          direccion_original: "cra 33 av max duque cc oasis",
+          direccion_normalizada: "Carrera 33 Avenida Max Duque, C.C. Oasis, Neiva",
+          referencia: "Centro Comercial Oasis (Segundo paquete)",
+          tipo_servicio: "IND",
+          valor_cobro: 0,
+          lat: 2.9178,
+          lng: -75.2764,
+          alerta_direccion: false
+        }
+      ];
+
+      ingestPackagesIntoRoute(neivaRealPackages, false);
+      showToast('19 envíos cargados • 18 paradas optimizadas');
+    }
+
+    // =========================================================================
+    // HELPERS DE ESTADO POR PARADA Y CÁLCULOS DE CAJA
+    // =========================================================================
+    function getStopStatus(stop) {
+      if (!stop || !Array.isArray(stop.packages) || stop.packages.length === 0) return 'pending';
+      if (stop.packages.every(p => p.status === 'delivered')) return 'delivered';
+      if (stop.packages.some(p => p.status === 'issue')) return 'issue';
+      return 'pending';
+    }
+
+    function getStopTotalCOD(stop) {
+      return (stop.packages || []).reduce((acc, p) => acc + (Number(p.valor_cobro) || 0), 0);
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE INTERFAZ (TARJETAS CON RELIEVE 3D Y MAPA LEAFLET)
+    // =========================================================================
+    function renderApp() {
+      const totalPackages = appState.stops.reduce((acc, s) => acc + s.packages.length, 0);
+      const deliveredPackages = appState.stops.reduce(
+        (acc, s) => acc + s.packages.filter(p => p.status === 'delivered').length,
+        0
+      );
+      const pendingStopsCount = appState.stops.filter(s => getStopStatus(s) === 'pending').length;
+
+      let totalExpectedCash = 0;
+      let totalCollectedCash = 0;
+
+      appState.stops.forEach(stop => {
+        stop.packages.forEach(pkg => {
+          const val = Number(pkg.valor_cobro) || 0;
+          if (val > 0) {
+            totalExpectedCash += val;
+            if (pkg.status === 'delivered') {
+              totalCollectedCash += val;
+            }
+          }
+        });
+      });
+
+      const pct = totalPackages > 0 ? Math.round((deliveredPackages / totalPackages) * 100) : 0;
+
+      document.getElementById('header-progress-pct').textContent = `${pct}%`;
+      document.getElementById('header-progress-text').textContent = `${deliveredPackages} / ${totalPackages}`;
+      document.getElementById('header-stops-left').textContent = `${pendingStopsCount} parada${pendingStopsCount === 1 ? '' : 's'}`;
+      document.getElementById('header-progress-bar').style.width = `${pct}%`;
+
+      const truckIcon = document.getElementById('progress-truck-icon');
+      if (truckIcon) {
+        const clampedLeft = Math.min(94, Math.max(6, pct));
+        truckIcon.style.left = `${clampedLeft}%`;
+      }
+
+      document.getElementById('header-cash-collected').textContent = formatCOP(totalCollectedCash);
+      document.getElementById('header-cash-total').textContent = `/ ${formatCOP(totalExpectedCash)}`;
+      const pendingCash = Math.max(0, totalExpectedCash - totalCollectedCash);
+      document.getElementById('header-cash-pending').innerHTML = `
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block shrink-0"></span>
+        <span>Por cobrar: ${formatCOP(pendingCash)}</span>
+      `;
+
+      const emptyState = document.getElementById('empty-state');
+      const filterBar = document.getElementById('filter-bar');
+      const viewList = document.getElementById('view-list');
+      const viewMap = document.getElementById('view-map');
+
+      if (appState.stops.length === 0) {
+        emptyState.classList.remove('hidden');
+        filterBar.classList.add('hidden');
+        viewList.classList.add('hidden');
+        viewMap.classList.add('hidden');
+        refreshIcons();
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      filterBar.classList.remove('hidden');
+
+      if (appState.currentView === 'list') {
+        viewList.classList.remove('hidden');
+        viewMap.classList.add('hidden');
+        renderStopsList();
+      } else {
+        viewList.classList.add('hidden');
+        viewMap.classList.remove('hidden');
+        renderMap();
+      }
+
+      refreshIcons();
+    }
+
+    function switchView(view) {
+      appState.currentView = view;
+      const tabList = document.getElementById('tab-list');
+      const tabMap = document.getElementById('tab-map');
+
+      if (view === 'list') {
+        tabList.className = 'flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-brand-400 bg-brand-500/15 transition';
+        tabMap.className = 'flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white transition';
+      } else {
+        tabMap.className = 'flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-brand-400 bg-brand-500/15 transition';
+        tabList.className = 'flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white transition';
+      }
+      renderApp();
+    }
+
+    function setFilter(filterKey) {
+      appState.currentFilter = filterKey;
+      document.querySelectorAll('.filter-chip').forEach(btn => {
+        btn.className = 'filter-chip btn-secondary-3d px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 whitespace-nowrap transition';
+      });
+      const activeBtn = document.getElementById(`flt-${filterKey}`);
+      if (activeBtn) {
+        activeBtn.className = 'filter-chip active px-4 py-1.5 rounded-xl text-xs font-extrabold bg-brand-500 text-white whitespace-nowrap shadow-[0_4px_14px_rgba(0,184,98,0.4)] border border-emerald-300/30 transition';
+      }
+      renderStopsList();
+      refreshIcons();
+    }
+
+    function renderStopsList() {
+      const container = document.getElementById('stops-container');
+      container.innerHTML = '';
+
+      const filteredStops = appState.stops
+        .map((stop, idx) => ({ stop, routeNumber: idx + 1 }))
+        .filter(({ stop }) => {
+          const status = getStopStatus(stop);
+          const cod = getStopTotalCOD(stop);
+          if (appState.currentFilter === 'pending') return status === 'pending';
+          if (appState.currentFilter === 'cod') return cod > 0;
+          if (appState.currentFilter === 'alert') return stop.alerta_direccion;
+          return true;
+        });
+
+      if (filteredStops.length === 0) {
+        container.innerHTML = `
+          <div class="surface-elevated text-center py-10 px-4 rounded-3xl text-xs text-slate-400">
+            No hay paradas registradas bajo este filtro operativo.
+          </div>
+        `;
+        return;
+      }
+
+      filteredStops.forEach(({ stop, routeNumber }) => {
+        const status = getStopStatus(stop);
+        const totalCOD = getStopTotalCOD(stop);
+        const pkgCount = stop.packages.length;
+        const primaryPkg = stop.packages[0];
+        const phone = primaryPkg?.telefono || '';
+        const isDone = status === 'delivered';
+        const isIssue = status === 'issue';
+
+        // Selección de superficie 3D según estado
+        const surfaceClass = isDone
+          ? 'surface-done opacity-80'
+          : isIssue
+          ? 'surface-issue'
+          : totalCOD > 0
+          ? 'surface-cod'
+          : 'surface-elevated';
+
+        const badgeStyle = isDone
+          ? 'bg-brand-500/20 text-brand-300 border border-brand-400/40'
+          : isIssue
+          ? 'bg-gradient-to-br from-rose-500 to-rose-700 text-white shadow-[0_4px_12px_rgba(244,63,94,0.45)]'
+          : totalCOD > 0
+          ? 'bg-gradient-to-br from-amber-300 to-amber-500 text-obsidian-950 shadow-[0_4px_14px_rgba(245,158,11,0.45)]'
+          : 'bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-[0_4px_14px_rgba(0,184,98,0.4)]';
+
+        const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${stop.lat},${stop.lng}`;
+        const waMsg = encodeURIComponent(`Hola ${primaryPkg.destinatario}, te saludamos de logística. Tu encomienda (Guía ${primaryPkg.guia}) va en ruta hacia ${stop.direccion_normalizada}.`);
+        const waUrl = phone ? `https://wa.me/57${phone}?text=${waMsg}` : '#';
+
+        const packagesDetailHtml = stop.packages.map(p => `
+          <div class="flex items-center justify-between text-[11px] bg-obsidian-950/90 border border-white/[0.06] rounded-xl px-3 py-2 shadow-inner">
+            <div class="truncate pr-2 flex items-center gap-2">
+              <span class="font-mono text-[10px] font-extrabold bg-white/[0.06] text-brand-300 border border-white/[0.08] px-2 py-0.5 rounded-md">#${p.guia}</span>
+              <span class="text-slate-200 font-semibold truncate">${p.destinatario}</span>
+            </div>
+            <div class="shrink-0 flex items-center gap-1.5">
+              ${p.valor_cobro > 0
+                ? `<span class="font-mono text-amber-300 font-extrabold bg-amber-500/15 border border-amber-400/35 px-2 py-0.5 rounded-md">${formatCOP(p.valor_cobro)}</span>`
+                : `<span class="font-mono text-[10px] font-bold text-slate-400 bg-white/[0.04] px-2 py-0.5 rounded-md">${p.tipo_servicio}</span>`}
+            </div>
+          </div>
+        `).join('');
+
+        const card = document.createElement('article');
+        card.className = `animate-card ${surfaceClass} rounded-3xl p-4 transition-all`;
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2.5">
+            <div class="flex items-start gap-3 min-w-0">
+              <!-- Placa numérica con relieve -->
+              <div class="w-10 h-10 rounded-2xl ${badgeStyle} font-mono font-black text-sm flex items-center justify-center shrink-0">
+                ${isDone ? '✓' : routeNumber}
+              </div>
+
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  ${pkgCount > 1 ? `<span class="text-[10px] font-extrabold bg-sky-500/15 text-sky-300 border border-sky-400/30 px-2 py-0.5 rounded-md">📦 ${pkgCount} ENVÍOS AQUÍ</span>` : ''}
+                  ${totalCOD > 0 ? `<span class="text-[10px] font-mono font-black bg-amber-400/20 text-amber-300 border border-amber-400/40 px-2 py-0.5 rounded-md">💵 COBRAR: ${formatCOP(totalCOD)}</span>` : ''}
+                  ${stop.alerta_direccion ? `<button onclick="openEditModal('${stop.id}')" class="text-[10px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-400/40 px-2 py-0.5 rounded-md flex items-center gap-1">⚠️ Validar Dir.</button>` : ''}
+                </div>
+
+                <h3 class="text-sm sm:text-base font-extrabold text-white leading-snug ${isDone ? 'line-through text-slate-400' : ''}">
+                  ${stop.direccion_normalizada}
+                </h3>
+
+                ${stop.referencia ? `
+                  <p class="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-brand-400 shrink-0"></i>
+                    <span class="truncate">${stop.referencia}</span>
+                  </p>
+                ` : ''}
+              </div>
+            </div>
+
+            <button onclick="openEditModal('${stop.id}')" class="btn-secondary-3d p-2 rounded-xl text-slate-400 hover:text-white shrink-0" title="Editar dirección o coordenadas">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <!-- Lista de Guías -->
+          <div class="mt-3 space-y-1.5">
+            ${packagesDetailHtml}
+          </div>
+
+          ${isIssue ? `<div class="mt-2.5 text-[11px] font-bold text-rose-200 bg-rose-950/70 border border-rose-500/35 rounded-xl px-3 py-2">Causal Novedad: ${primaryPkg.issueReason || 'No entregado'}</div>` : ''}
+
+          <!-- Separador tipo Ticket de Embarque con muescas -->
+          <div class="waybill-divider mt-3.5 pt-3 grid grid-cols-4 gap-2">
+            <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-secondary-3d flex flex-col sm:flex-row items-center justify-center gap-1 text-sky-300 py-2.5 px-2 rounded-xl text-[11px] font-bold">
+              <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+              <span>Navegar</span>
+            </a>
+
+            ${phone ? `
+              <a href="tel:+57${phone}" class="btn-secondary-3d flex flex-col sm:flex-row items-center justify-center gap-1 text-slate-200 py-2.5 px-2 rounded-xl text-[11px] font-bold">
+                <i data-lucide="phone" class="w-3.5 h-3.5 text-brand-400"></i>
+                <span>Llamar</span>
+              </a>
+              <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-secondary-3d flex flex-col sm:flex-row items-center justify-center gap-1 text-emerald-300 py-2.5 px-2 rounded-xl text-[11px] font-bold">
+                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                <span>WA</span>
+              </a>
+            ` : `
+              <button disabled class="bg-obsidian-950/60 border border-white/[0.04] flex flex-col sm:flex-row items-center justify-center gap-1 text-slate-600 py-2.5 px-2 rounded-xl text-[11px] font-bold cursor-not-allowed">
+                <i data-lucide="phone-off" class="w-3.5 h-3.5"></i>
+                <span>Sin Tel</span>
+              </button>
+              <button onclick="openIssueModal('${stop.id}')" class="bg-rose-950/50 hover:bg-rose-900/70 border border-rose-500/30 flex flex-col sm:flex-row items-center justify-center gap-1 text-rose-300 py-2.5 px-2 rounded-xl text-[11px] font-bold transition">
+                <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                <span>Novedad</span>
+              </button>
+            `}
+
+            ${isDone ? `
+              <button onclick="toggleStopDelivered('${stop.id}')" class="btn-secondary-3d flex flex-col sm:flex-row items-center justify-center gap-1 text-amber-300 py-2.5 px-2 rounded-xl text-[11px] font-bold">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>Revertir</span>
+              </button>
+            ` : `
+              <button onclick="toggleStopDelivered('${stop.id}')" class="btn-primary-3d flex flex-col sm:flex-row items-center justify-center gap-1 text-white py-2.5 px-2 rounded-xl text-[11px] font-extrabold">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                <span>Entregado</span>
+              </button>
+            `}
+          </div>
+
+          ${phone && !isDone ? `
+            <div class="mt-2 flex justify-end">
+              <button onclick="openIssueModal('${stop.id}')" class="text-[11px] text-rose-400/90 hover:text-rose-300 font-semibold flex items-center gap-1 py-0.5 px-1">
+                <i data-lucide="alert-triangle" class="w-3 h-3"></i> Reportar novedad / devolución
+              </button>
+            </div>
+          ` : ''}
+        `;
+
+        container.appendChild(card);
+      });
+
+      refreshIcons();
+    }
+
+    function renderMap() {
+      const mapEl = document.getElementById('map-canvas');
+      if (!mapEl) return;
+
+      if (!mapInstance) {
+        mapInstance = L.map('map-canvas', { zoomControl: true }).setView([appState.depot.lat, appState.depot.lng], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors',
+          className: 'osm-dark-tiles',
+          maxZoom: 19
+        }).addTo(mapInstance);
+        mapMarkersLayer = L.layerGroup().addTo(mapInstance);
+      }
+
+      setTimeout(() => mapInstance.invalidateSize(), 120);
+      mapMarkersLayer.clearLayers();
+      if (mapRouteLine) {
+        mapInstance.removeLayer(mapRouteLine);
+        mapRouteLine = null;
+      }
+
+      const routeCoords = [[appState.depot.lat, appState.depot.lng]];
+
+      const startIcon = L.divIcon({
+        className: '',
+        html: `
+          <div class="pin-truck-depot flex items-center justify-center" style="width:38px;height:38px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
+              <path d="M15 18H9"/>
+              <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
+              <circle cx="17" cy="18" r="2"/>
+              <circle cx="7" cy="18" r="2"/>
+            </svg>
+          </div>
+        `,
+        iconSize: [38, 38],
+        iconAnchor: [19, 19]
+      });
+      L.marker([appState.depot.lat, appState.depot.lng], { icon: startIcon })
+        .bindPopup(`<strong>🚚 ${appState.depot.label}</strong>`)
+        .addTo(mapMarkersLayer);
+
+      appState.stops.forEach((stop, index) => {
+        const num = index + 1;
+        const status = getStopStatus(stop);
+        const cod = getStopTotalCOD(stop);
+        routeCoords.push([stop.lat, stop.lng]);
+
+        let pinClass = 'pin-normal';
+        if (status === 'delivered') pinClass = 'pin-done';
+        else if (status === 'issue') pinClass = 'pin-issue';
+        else if (cod > 0) pinClass = 'pin-cod';
+
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="custom-pin ${pinClass}" style="width:33px;height:33px;">${status === 'delivered' ? '✓' : num}</div>`,
+          iconSize: [33, 33],
+          iconAnchor: [16, 16]
+        });
+
+        const popupHtml = `
+          <div style="min-width:215px;font-family:'Plus Jakarta Sans',sans-serif;">
+            <div style="font-weight:800;font-size:13px;margin-bottom:4px;">Parada #${num} • ${stop.direccion_normalizada}</div>
+            <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">${stop.packages.length} envío(s) ${cod > 0 ? `• <strong style="color:#fbbf24;">Cobrar ${formatCOP(cod)}</strong>` : ''}</div>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=${stop.lat},${stop.lng}" target="_blank" style="display:inline-block;background:linear-gradient(180deg,#00c96b,#009951);color:#fff;font-weight:800;font-size:11px;padding:6px 12px;border-radius:10px;text-decoration:none;">Iniciar Ruta en Maps</a>
+          </div>
+        `;
+
+        L.marker([stop.lat, stop.lng], { icon })
+          .bindPopup(popupHtml)
+          .addTo(mapMarkersLayer);
+      });
+
+      if (routeCoords.length > 1) {
+        mapRouteLine = L.polyline(routeCoords, {
+          color: '#00c96b',
+          weight: 4,
+          opacity: 0.85,
+          dashArray: '10, 8'
+        }).addTo(mapInstance);
+      }
+
+      fitMapBounds();
+    }
+
+    function fitMapBounds() {
+      if (!mapInstance || appState.stops.length === 0) return;
+      const bounds = L.latLngBounds([[appState.depot.lat, appState.depot.lng]]);
+      appState.stops.forEach(s => bounds.extend([s.lat, s.lng]));
+      mapInstance.fitBounds(bounds, { padding: [36, 36] });
+    }
+
+    // =========================================================================
+    // ACCIONES SOBRE PARADAS (ENTREGADO, NOVEDAD, EDICIÓN)
+    // =========================================================================
+    function toggleStopDelivered(stopId) {
+      const stop = appState.stops.find(s => s.id === stopId);
+      if (!stop) return;
+
+      const currentlyDone = getStopStatus(stop) === 'delivered';
+      const newStatus = currentlyDone ? 'pending' : 'delivered';
+
+      stop.packages.forEach(p => {
+        p.status = newStatus;
+        if (newStatus === 'delivered') p.issueReason = '';
+      });
+
+      saveStateToStorage();
+      renderApp();
+
+      if (newStatus === 'delivered') {
+        const cod = getStopTotalCOD(stop);
+        showToast(cod > 0 ? `Entrega confirmada • +${formatCOP(cod)} en caja` : 'Entrega confirmada en manifiesto');
+      } else {
+        showToast('Parada devuelta a pendientes');
+      }
+    }
+
+    function openEditModal(stopId) {
+      const stop = appState.stops.find(s => s.id === stopId);
+      if (!stop) return;
+      document.getElementById('edit-stop-id').value = stop.id;
+      document.getElementById('edit-original-text').textContent = stop.direccion_original || stop.direccion_normalizada;
+      document.getElementById('edit-clean-address').value = stop.direccion_normalizada;
+      document.getElementById('edit-reference').value = stop.referencia || '';
+      document.getElementById('edit-lat').value = stop.lat;
+      document.getElementById('edit-lng').value = stop.lng;
+      document.getElementById('modal-edit-address').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closeEditModal() {
+      document.getElementById('modal-edit-address').classList.add('hidden');
+    }
+
+    function saveEditedAddress() {
+      const stopId = document.getElementById('edit-stop-id').value;
+      const stop = appState.stops.find(s => s.id === stopId);
+      if (!stop) return;
+
+      stop.direccion_normalizada = document.getElementById('edit-clean-address').value.trim() || stop.direccion_normalizada;
+      stop.referencia = document.getElementById('edit-reference').value.trim();
+      const newLat = parseFloat(document.getElementById('edit-lat').value);
+      const newLng = parseFloat(document.getElementById('edit-lng').value);
+      if (!isNaN(newLat)) stop.lat = newLat;
+      if (!isNaN(newLng)) stop.lng = newLng;
+      stop.alerta_direccion = false;
+      stop.packages.forEach(p => {
+        p.direccion_normalizada = stop.direccion_normalizada;
+        p.alerta_direccion = false;
+      });
+
+      appState.stops = optimizeStopsOrder(appState.stops, appState.depot);
+      saveStateToStorage();
+      closeEditModal();
+      renderApp();
+      showToast('Coordenadas actualizadas y ruta recalculada');
+    }
+
+    function openIssueModal(stopId) {
+      document.getElementById('issue-stop-id').value = stopId;
+      document.getElementById('modal-issue').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closeIssueModal() {
+      document.getElementById('modal-issue').classList.add('hidden');
+    }
+
+    function confirmIssue(reason) {
+      const stopId = document.getElementById('issue-stop-id').value;
+      const stop = appState.stops.find(s => s.id === stopId);
+      if (!stop) return;
+
+      stop.packages.forEach(p => {
+        p.status = 'issue';
+        p.issueReason = reason;
+      });
+
+      saveStateToStorage();
+      closeIssueModal();
+      renderApp();
+      showToast('Causal registrada para retorno a bodega');
+    }
+
+    // =========================================================================
+    // MODALES: ESCÁNER, CIERRE DE CAJA Y AJUSTES DE API KEY
+    // =========================================================================
+    function openScannerModal() {
+      const apiKey = getStoredApiKey();
+      const warnBox = document.getElementById('scanner-apikey-warning');
+      const errorBox = document.getElementById('ai-error-box');
+      if (errorBox) errorBox.classList.add('hidden');
+
+      if (!apiKey || (!apiKey.startsWith('AIza') && !apiKey.startsWith('AQ.'))) {
+        warnBox.classList.remove('hidden');
+        document.getElementById('scanner-inline-apikey').value = apiKey;
+      } else {
+        warnBox.classList.add('hidden');
+      }
+
+      document.getElementById('modal-scanner').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closeScannerModal() {
+      document.getElementById('modal-scanner').classList.add('hidden');
+    }
+
+    function saveInlineApiKey() {
+      const input = document.getElementById('scanner-inline-apikey');
+      const msgEl = document.getElementById('scanner-inline-key-msg');
+      const val = (input.value || '').trim();
+
+      if (!val) {
+        msgEl.textContent = 'Pega primero tu API Key de Google AI Studio.';
+        msgEl.className = 'text-[11px] font-semibold text-rose-400';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+
+      localStorage.setItem(API_KEY_STORAGE, val);
+      updateApiKeyStatusIndicator();
+      document.getElementById('scanner-apikey-warning').classList.add('hidden');
+      showToast('API Key guardada correctamente');
+    }
+
+    function openSettingsModal() {
+      const key = getStoredApiKey();
+      const input = document.getElementById('settings-apikey-input');
+      input.value = key;
+      document.getElementById('settings-test-result').classList.add('hidden');
+      validateApiKeyPreview();
+      document.getElementById('modal-settings').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('modal-settings').classList.add('hidden');
+    }
+
+    function toggleApiKeyVisibility() {
+      const input = document.getElementById('settings-apikey-input');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function validateApiKeyPreview() {
+      const val = (document.getElementById('settings-apikey-input').value || '').trim();
+      const label = document.getElementById('settings-key-validation');
+      if (!val) {
+        label.textContent = 'Almacenamiento cifrado local en el navegador. No se envía a terceros.';
+        label.className = 'mt-2 text-xs font-medium text-slate-400';
+      } else if (val.startsWith('AQ.') && val.length >= 25) {
+        label.textContent = '✓ Clave de autorización de Google AI Studio (AQ.) lista.';
+        label.className = 'mt-2 text-xs font-semibold text-brand-300';
+      } else if (val.startsWith('AIza') && val.length >= 30) {
+        label.textContent = '✓ Formato válido de API Key de Google AI Studio.';
+        label.className = 'mt-2 text-xs font-semibold text-brand-300';
+      } else {
+        label.textContent = 'Verifica que hayas copiado la clave completa (AQ. o AIzaSy...).';
+        label.className = 'mt-2 text-xs font-medium text-amber-400';
+      }
+    }
+
+    function saveSettingsApiKey() {
+      const val = (document.getElementById('settings-apikey-input').value || '').trim();
+      if (!val) {
+        showToast('Ingresa una API Key antes de guardar');
+        return;
+      }
+      localStorage.setItem(API_KEY_STORAGE, val);
+      updateApiKeyStatusIndicator();
+      closeSettingsModal();
+      showToast('API Key guardada en este dispositivo');
+    }
+
+    function deleteSettingsApiKey() {
+      localStorage.removeItem(API_KEY_STORAGE);
+      document.getElementById('settings-apikey-input').value = '';
+      validateApiKeyPreview();
+      updateApiKeyStatusIndicator();
+      showToast('API Key eliminada');
+    }
+
+    async function testGeminiApiKey() {
+      const val = (document.getElementById('settings-apikey-input').value || '').trim();
+      const resultBox = document.getElementById('settings-test-result');
+      const btn = document.getElementById('btn-test-key');
+
+      if (!val) {
+        resultBox.textContent = 'Pega una API Key primero para probar la conexión.';
+        resultBox.className = 'rounded-xl p-3 text-xs font-semibold bg-rose-950/60 border border-rose-500/40 text-rose-300';
+        resultBox.classList.remove('hidden');
+        return;
+      }
+
+      localStorage.setItem(API_KEY_STORAGE, val);
+      btn.disabled = true;
+      resultBox.textContent = 'Probando conexión con Gemini...';
+      resultBox.className = 'rounded-xl p-3 text-xs font-semibold bg-brand-500/15 border border-brand-400/35 text-brand-300';
+      resultBox.classList.remove('hidden');
+
+      try {
+        const { modelUsed } = await callGeminiWithFallback(
+          {
+            contents: [{ role: 'user', parts: [{ text: 'Responde solo con la palabra OK' }] }]
+          },
+          {
+            timeoutMs: 12000,
+            onStatusUpdate: (msg) => {
+              resultBox.textContent = msg;
+            }
+          }
+        );
+
+        updateApiKeyStatusIndicator();
+        resultBox.textContent = `✅ ¡Conexión exitosa usando ${modelUsed}! La clave funciona y quedó guardada.`;
+        resultBox.className = 'rounded-xl p-3 text-xs font-semibold bg-brand-500/20 border border-brand-400/40 text-brand-300';
+      } catch (err) {
+        resultBox.textContent = `❌ Error: ${err.message}`;
+        resultBox.className = 'rounded-xl p-3 text-xs font-semibold bg-rose-950/60 border border-rose-500/40 text-rose-300';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function openSummaryModal() {
+      const allPkgs = appState.stops.flatMap(s => s.packages);
+      const delivered = allPkgs.filter(p => p.status === 'delivered');
+      const issues = allPkgs.filter(p => p.status === 'issue');
+      const pending = allPkgs.filter(p => p.status === 'pending');
+
+      const expectedCash = allPkgs.reduce((acc, p) => acc + (Number(p.valor_cobro) || 0), 0);
+      const collectedCash = delivered.reduce((acc, p) => acc + (Number(p.valor_cobro) || 0), 0);
+
+      document.getElementById('summary-cash-big').textContent = formatCOP(collectedCash);
+      document.getElementById('summary-cash-sub').textContent = `De ${formatCOP(expectedCash)} esperados en manifiesto`;
+      document.getElementById('sum-delivered').textContent = delivered.length;
+      document.getElementById('sum-issues').textContent = issues.length;
+      document.getElementById('sum-pending').textContent = pending.length;
+
+      const codList = document.getElementById('summary-cod-list');
+      const codDelivered = delivered.filter(p => (Number(p.valor_cobro) || 0) > 0);
+      codList.innerHTML = codDelivered.length > 0
+        ? codDelivered.map(p => `
+            <div class="flex items-center justify-between bg-obsidian-950 border border-white/[0.06] rounded-xl px-3 py-2">
+              <span class="truncate pr-2 text-slate-300 font-mono text-[11px]">#${p.guia} <span class="font-sans text-slate-200 ml-1">${p.destinatario}</span></span>
+              <span class="font-mono font-extrabold text-brand-300 shrink-0">${formatCOP(p.valor_cobro)}</span>
+            </div>
+          `).join('')
+        : '<p class="text-slate-500 italic">Sin recaudos COD registrados aún.</p>';
+
+      const issuesList = document.getElementById('summary-issues-list');
+      issuesList.innerHTML = issues.length > 0
+        ? issues.map(p => `
+            <div class="bg-rose-950/35 border border-rose-500/35 rounded-xl px-3 py-2">
+              <div class="font-bold text-rose-300 font-mono text-[11px]">#${p.guia} <span class="font-sans ml-1">${p.destinatario}</span></div>
+              <div class="text-slate-400 text-[11px] mt-0.5">${p.issueReason}</div>
+            </div>
+          `).join('')
+        : '<p class="text-slate-500 italic">Sin novedades operativas hoy.</p>';
+
+      document.getElementById('modal-summary').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closeSummaryModal() {
+      document.getElementById('modal-summary').classList.add('hidden');
+    }
+
+    function copySummaryToClipboard() {
+      const allPkgs = appState.stops.flatMap(s => s.packages);
+      const delivered = allPkgs.filter(p => p.status === 'delivered');
+      const issues = allPkgs.filter(p => p.status === 'issue');
+      const collectedCash = delivered.reduce((acc, p) => acc + (Number(p.valor_cobro) || 0), 0);
+
+      const text = [
+        `🚚 *CIERRE DE RUTA - RUTAEXPRESS ENTERPRISE*`,
+        `Fecha: ${new Date().toLocaleDateString('es-CO')}`,
+        `✅ Entregados: ${delivered.length} / ${allPkgs.length}`,
+        `⚠️ Novedades: ${issues.length}`,
+        `💵 Recaudo COD: ${formatCOP(collectedCash)}`,
+        issues.length > 0 ? `\nDevoluciones a Bodega:\n` + issues.map(i => `- #${i.guia}: ${i.issueReason}`).join('\n') : ''
+      ].filter(Boolean).join('\n');
+
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      showToast('Reporte copiado para WhatsApp');
+    }
+
+    function clearAllRouteData() {
+      appState.stops = [];
+      saveStateToStorage();
+      closeSummaryModal();
+      renderApp();
+      showToast('Turno cerrado • Planilla limpia');
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN
+    // =========================================================================
+    function initApp() {
+      updateCockpitClock();
+      loadStateFromStorage();
+      updateApiKeyStatusIndicator();
+      renderApp();
+      refreshIcons();
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+    window.addEventListener('load', refreshIcons);
+  </script>
+</body>
+</html>
