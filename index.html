@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>RutaExpress Enterprise | Telemetría y Despacho Logístico</title>
+
+  <!-- Favicon (Pestaña del navegador) con Furgón Corporativo -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2300c96b'/%3E%3Cstop offset='100%25' stop-color='%23007a40'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='3.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M36 44V20a4 4 0 0 0-4-4H14a4 4 0 0 0-4 4v20a2 2 0 0 0 2 2h4'/%3E%3Cpath d='M38 44H26'/%3E%3Cpath d='M46 44h4a2 2 0 0 0 2-2v-7.3a2 2 0 0 0-.44-1.25l-6.96-8.7A2 2 0 0 0 43.04 24H36'/%3E%3Ccircle cx='42' cy='44' r='4.5' fill='%2305070a'/%3E%3Ccircle cx='20' cy='44' r='4.5' fill='%2305070a'/%3E%3C/g%3E%3C/svg%3E" />
+
+  <!-- Configuración PWA / Pantalla de inicio móvil -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RutaExpress" />
+  <meta name="theme-color" content="#05070a" />
   
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -69,7 +78,6 @@
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
       background-color: #05070a;
-      /* Malla topográfica sutil + iluminación radial superior */
       background-image: 
         radial-gradient(ellipse 80% 45% at 50% -10%, rgba(0, 184, 98, 0.16), transparent),
         radial-gradient(circle at 85% 25%, rgba(14, 165, 233, 0.06), transparent 40%),
@@ -196,6 +204,12 @@
       50% { opacity: 1; transform: scale(1.15); }
     }
 
+    @keyframes gpsHaloPulse {
+      0% { box-shadow: 0 0 0 0 rgba(0, 201, 107, 0.65), 0 10px 25px rgba(0,0,0,0.9); }
+      70% { box-shadow: 0 0 0 16px rgba(0, 201, 107, 0), 0 10px 25px rgba(0,0,0,0.9); }
+      100% { box-shadow: 0 0 0 0 rgba(0, 201, 107, 0), 0 10px 25px rgba(0,0,0,0.9); }
+    }
+
     @keyframes scanLaser {
       0%, 100% { top: 8%; opacity: 0.4; }
       50% { top: 88%; opacity: 1; }
@@ -240,7 +254,7 @@
       background: radial-gradient(circle at 30% 30%, #1e293b, #05070a);
       border: 2.5px solid #00c96b;
       border-radius: 9999px;
-      box-shadow: 0 0 0 7px rgba(0, 184, 98, 0.25), 0 10px 25px rgba(0,0,0,0.9);
+      animation: gpsHaloPulse 2s infinite;
     }
 
     .osm-dark-tiles {
@@ -263,14 +277,12 @@
        HEADER ESTILO COCKPIT LOGÍSTICO (CON TELEMETRÍA EN VIVO)
        ========================================================================= -->
   <header class="sticky top-0 z-40 bg-obsidian-900/85 backdrop-blur-2xl border-b border-white/[0.07] shadow-[0_12px_32px_rgba(0,0,0,0.75)]">
-    <!-- Filamento superior luminoso -->
     <div class="h-[2px] w-full bg-gradient-to-r from-transparent via-brand-400 to-transparent opacity-80"></div>
 
     <div class="max-w-3xl mx-auto px-3.5 py-3">
       <!-- Fila 1: Marca Corporativa + Estado GPS + Ajustes -->
       <div class="flex items-center justify-between gap-2 mb-3">
         <div class="flex items-center gap-3">
-          <!-- Emblema 3D del Furgón -->
           <div class="relative w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-emerald-900 flex items-center justify-center shadow-[0_8px_20px_rgba(0,184,98,0.35)] border border-emerald-300/30">
             <svg class="w-6 h-6 text-white truck-anim drop-shadow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
@@ -279,7 +291,6 @@
               <circle cx="17" cy="18" r="2"/>
               <circle cx="7" cy="18" r="2"/>
             </svg>
-            <!-- Baliza activa -->
             <span class="absolute -top-1 -right-1 flex h-3 w-3">
               <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-300 opacity-75"></span>
               <span class="relative inline-flex rounded-full h-3 w-3 bg-brand-400 border-2 border-obsidian-900"></span>
@@ -306,7 +317,7 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <button onclick="reoptimizeFromCurrentLocation()" class="btn-secondary-3d flex items-center gap-1.5 text-brand-300 text-xs font-extrabold px-3 py-2 rounded-xl" title="Recalcular ruta óptima desde mi ubicación GPS">
+          <button onclick="reoptimizeFromCurrentLocation(true)" class="btn-secondary-3d flex items-center gap-1.5 text-brand-300 text-xs font-extrabold px-3 py-2 rounded-xl" title="Recalcular ruta óptima desde mi ubicación GPS">
             <i data-lucide="compass" class="w-4 h-4 text-brand-400"></i>
             <span class="hidden sm:inline">Optimizar GPS</span>
             <span class="sm:hidden">GPS</span>
@@ -319,9 +330,8 @@
         </div>
       </div>
 
-      <!-- Fila 2: Tarjetas de Telemetría con Relieve 3D (Progreso + Recaudo COD) -->
+      <!-- Fila 2: Tarjetas de Telemetría con Relieve 3D -->
       <div class="grid grid-cols-2 gap-2.5">
-        <!-- Panel 1: Progreso de Ruta con Furgón sobre Autopista -->
         <div class="rounded-2xl bg-gradient-to-b from-obsidian-800/95 to-obsidian-950/95 border border-white/[0.07] border-t-white/[0.12] p-3 shadow-inner relative overflow-hidden">
           <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
             <span class="flex items-center gap-1.5 text-slate-300">
@@ -335,13 +345,11 @@
             <span id="header-stops-left" class="text-[11px] font-semibold text-slate-400">0 paradas</span>
           </div>
 
-          <!-- Autopista iluminada con furgón en movimiento -->
           <div class="relative w-full h-6 mt-1.5 flex items-center">
             <div class="w-full h-2 bg-obsidian-950 rounded-full border border-white/[0.06] overflow-hidden relative shadow-inner">
               <div id="header-progress-bar" class="h-full bg-gradient-to-r from-brand-700 via-brand-500 to-brand-300 transition-all duration-500 ease-out shadow-[0_0_12px_rgba(0,184,98,0.8)]" style="width: 0%"></div>
             </div>
 
-            <!-- Furgón SVG deslizante -->
             <div id="progress-truck-icon" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 transition-all duration-500 ease-out pointer-events-none z-10" style="left: 6%">
               <div class="bg-obsidian-800 border border-brand-400/80 rounded-lg px-1.5 py-0.5 shadow-[0_4px_12px_rgba(0,184,98,0.55)] flex items-center gap-0.5">
                 <svg class="w-3.5 h-3.5 text-brand-300 truck-anim" viewBox="0 0 24 24" fill="currentColor">
@@ -352,7 +360,6 @@
           </div>
         </div>
 
-        <!-- Panel 2: Bóveda Contraentrega (COD) -->
         <div class="rounded-2xl bg-gradient-to-b from-[#1e1a12] to-obsidian-950/95 border border-amber-500/25 border-t-amber-400/35 p-3 shadow-inner flex flex-col justify-between relative overflow-hidden">
           <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">
             <span class="flex items-center gap-1.5"><i data-lucide="coins" class="w-3.5 h-3.5 text-amber-400"></i> CAJA COD</span>
@@ -394,52 +401,32 @@
       </button>
     </div>
 
-    <!-- =======================================================================
-         ESTADO VACÍO HERO (CON FURGÓN 3D VECTORIAL EN CARRETERA NOCTURNA)
-         ======================================================================= -->
+    <!-- ESTADO VACÍO HERO -->
     <section id="empty-state" class="surface-elevated rounded-3xl p-6 sm:p-8 mt-2 text-center relative overflow-hidden">
-      <!-- Halo ambiental verde -->
       <div class="absolute -top-28 left-1/2 -translate-x-1/2 w-80 h-80 bg-brand-500/15 rounded-full blur-3xl pointer-events-none"></div>
 
-      <!-- Escena de Vehículo Logístico Animado -->
       <div class="w-full max-w-sm mx-auto h-36 mb-4 flex items-center justify-center relative">
         <svg viewBox="0 0 320 120" class="w-full h-full overflow-visible">
-          <!-- Ráfagas aerodinámicas -->
           <line x1="18" y1="34" x2="72" y2="34" stroke="#6ee7b7" stroke-width="2.5" stroke-linecap="round" class="wind-1"/>
           <line x1="8" y1="52" x2="58" y2="52" stroke="#00b862" stroke-width="2" stroke-linecap="round" class="wind-2"/>
           <line x1="26" y1="70" x2="78" y2="70" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" class="wind-3"/>
 
-          <!-- Furgón de Reparto Express -->
           <g class="truck-anim">
-            <!-- Reflejo verde en el asfalto -->
             <ellipse cx="165" cy="96" rx="82" ry="6" fill="rgba(0, 184, 98, 0.28)" />
-
-            <!-- Caja de Carga con volumen -->
             <rect x="88" y="22" width="110" height="60" rx="10" fill="url(#cargoBody)" stroke="#34d399" stroke-width="2"/>
-            <!-- Franja lateral corporativa -->
             <path d="M89 58 H197 V72 C197 77 193 81 188 81 H98 C93 81 89 77 89 72 Z" fill="url(#brandStripe)"/>
-            <!-- Símbolo de paquete prioritario -->
             <rect x="128" y="31" width="28" height="20" rx="4" fill="#00b862" fill-opacity="0.22" stroke="#6ee7b7" stroke-width="1.6"/>
             <line x1="142" y1="31" x2="142" y2="51" stroke="#6ee7b7" stroke-width="1.6"/>
-
-            <!-- Cabina Aerodinámica -->
             <path d="M198 36 H225 C231 36 235 40 238 45 L247 61 C249 64 250 67 250 70 V75 C250 79 247 82 243 82 H198 V36 Z" fill="#182232" stroke="#34d399" stroke-width="2"/>
-            <!-- Ventana panorámica -->
             <path d="M205 42 H224 L236 59 H205 V42 Z" fill="#090d14" stroke="#38bdf8" stroke-width="1.5"/>
-            <!-- Faro delantero LED y haz de luz -->
             <polygon points="250,67 298,55 298,81" fill="url(#ledBeam)" opacity="0.65"/>
             <rect x="246" y="65" width="4.5" height="7" rx="2" fill="#fef08a"/>
-
-            <!-- Llanta Trasera -->
             <circle cx="120" cy="83" r="13" fill="#05070a" stroke="#94a3b8" stroke-width="3.2"/>
             <circle cx="120" cy="83" r="5" fill="#00b862"/>
-
-            <!-- Llanta Delantera -->
             <circle cx="222" cy="83" r="13" fill="#05070a" stroke="#94a3b8" stroke-width="3.2"/>
             <circle cx="222" cy="83" r="5" fill="#00b862"/>
           </g>
 
-          <!-- Autopista en movimiento -->
           <line x1="12" y1="98" x2="308" y2="98" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
           <line x1="24" y1="98" x2="296" y2="98" stroke="#00b862" stroke-width="2" stroke-linecap="round" class="road-anim"/>
 
@@ -468,7 +455,7 @@
         Listo para iniciar recorrido
       </h2>
       <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto mb-7 leading-relaxed">
-        Captura una foto de la planilla impresa para digitalizar guías, agrupar paquetes del mismo destino y trazar la ruta más eficiente en Neiva.
+        Captura una foto de la planilla impresa para digitalizar guías, agrupar paquetes del mismo destino y trazar la ruta más eficiente desde tu ubicación actual.
       </p>
 
       <div class="flex flex-col sm:flex-row gap-3 max-w-md mx-auto relative z-10">
@@ -488,18 +475,28 @@
       <div id="stops-container" class="space-y-3.5"></div>
     </section>
 
-    <!-- VISTA 2: MAPA SATELITAL / TELEMETRÍA -->
+    <!-- VISTA 2: MAPA SATELITAL / TELEMETRÍA EN VIVO -->
     <section id="view-map" class="hidden">
       <div class="surface-elevated rounded-3xl overflow-hidden">
+        <!-- Barra superior del mapa con indicador de GPS en tiempo real -->
         <div class="p-3.5 border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex items-center gap-3.5">
-            <span class="flex items-center gap-1.5 font-semibold text-slate-300"><span class="w-3 h-3 rounded-md bg-brand-500 inline-block shadow"></span> Normal</span>
-            <span class="flex items-center gap-1.5 font-semibold text-amber-300"><span class="w-3 h-3 rounded-md bg-amber-400 inline-block shadow"></span> Cobro COD</span>
-            <span class="flex items-center gap-1.5 font-semibold text-emerald-300"><span class="w-3 h-3 rounded-md border border-brand-400 bg-obsidian-800 inline-block"></span> Entregado</span>
+          <div class="flex items-center gap-3">
+            <span id="gps-live-badge" class="inline-flex items-center gap-1.5 font-mono text-[10px] font-extrabold bg-brand-500/15 text-brand-300 border border-brand-400/35 px-2.5 py-1 rounded-lg">
+              <span class="w-2 h-2 rounded-full bg-brand-400 animate-ping"></span>
+              <span id="gps-live-text">GPS EN VIVO</span>
+            </span>
+            <span class="hidden sm:flex items-center gap-1.5 font-semibold text-slate-300"><span class="w-2.5 h-2.5 rounded bg-brand-500 inline-block"></span> Normal</span>
+            <span class="hidden sm:flex items-center gap-1.5 font-semibold text-amber-300"><span class="w-2.5 h-2.5 rounded bg-amber-400 inline-block"></span> COD</span>
           </div>
-          <button onclick="fitMapBounds()" class="btn-secondary-3d text-brand-300 font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-[11px]">
-            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Centrar Flota
-          </button>
+
+          <div class="flex items-center gap-1.5">
+            <button onclick="centerOnDriver()" class="btn-secondary-3d text-emerald-300 font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 text-[11px]" title="Centrar en mi ubicación">
+              <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> Mi Ubicación
+            </button>
+            <button onclick="fitMapBounds()" class="btn-secondary-3d text-slate-200 font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 text-[11px]" title="Ver toda la ruta">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Ruta
+            </button>
+          </div>
         </div>
         <div id="map-canvas" class="w-full h-[64vh] min-h-[420px] z-10"></div>
       </div>
@@ -508,7 +505,7 @@
   </main>
 
   <!-- =========================================================================
-       DOCK DE NAVEGACIÓN FLOTANTE INFERIOR (ESTILO APP NATIVA PREMIUM)
+       DOCK DE NAVEGACIÓN FLOTANTE INFERIOR
        ========================================================================= -->
   <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-md bg-obsidian-900/90 backdrop-blur-2xl border border-white/[0.1] border-t-white/[0.18] rounded-2xl px-2 py-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.9)] flex items-center justify-between">
     <button id="tab-list" onclick="switchView('list')" class="flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-brand-400 bg-brand-500/15 transition">
@@ -521,7 +518,6 @@
       <span class="text-[10px] font-bold tracking-wide">Mapa Ruta</span>
     </button>
 
-    <!-- Botón Central Elevado de Escaneo -->
     <div class="px-2 -mt-5">
       <button onclick="openScannerModal()" class="btn-primary-3d w-13 h-13 p-3.5 rounded-2xl text-white flex items-center justify-center shadow-[0_10px_25px_rgba(0,184,98,0.55)]" title="Escanear Planilla">
         <i data-lucide="scan-line" class="w-6 h-6"></i>
@@ -539,9 +535,7 @@
     </button>
   </nav>
 
-  <!-- =========================================================================
-       MODAL 1: ESCÁNER DE PLANILLA CON IA (OCR + NORMALIZACIÓN)
-       ========================================================================= -->
+  <!-- MODAL 1: ESCÁNER DE PLANILLA CON IA -->
   <div id="modal-scanner" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="surface-elevated w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3.5 border-b border-white/[0.08]">
@@ -560,7 +554,6 @@
       </div>
 
       <div class="mt-4 space-y-4">
-        <!-- Alerta / Input rápido de API Key si no está configurada -->
         <div id="scanner-apikey-warning" class="hidden bg-amber-950/45 border border-amber-400/35 rounded-2xl p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
@@ -576,13 +569,11 @@
           <p id="scanner-inline-key-msg" class="hidden text-[11px] font-semibold"></p>
         </div>
 
-        <!-- Selector de Ciudad Base -->
         <div>
           <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Ciudad / Zona Operativa</label>
           <input type="text" id="city-context" value="Neiva, Huila, Colombia" class="w-full bg-obsidian-950 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-sm text-white font-medium focus:outline-none focus:border-brand-400 shadow-inner" />
         </div>
 
-        <!-- Área de Carga de Imagen con efecto escáner -->
         <div>
           <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Captura de Manifiesto Impreso</label>
           <label for="manifest-file-input" class="relative overflow-hidden flex flex-col items-center justify-center border-2 border-dashed border-slate-700 hover:border-brand-400 bg-obsidian-950/90 rounded-2xl p-6 cursor-pointer transition text-center group shadow-inner">
@@ -600,7 +591,6 @@
           <input id="manifest-file-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelected(event)" />
         </div>
 
-        <!-- Modo de Carga -->
         <div class="flex items-center justify-between bg-obsidian-950 border border-white/[0.07] rounded-xl p-3.5">
           <div>
             <span class="text-xs font-bold text-white block">¿Es una hoja adicional (ej. Hoja 2 de 2)?</span>
@@ -609,7 +599,6 @@
           <input type="checkbox" id="append-mode" class="w-5 h-5 rounded accent-brand-500" />
         </div>
 
-        <!-- Estado de Procesamiento IA -->
         <div id="ai-loading-box" class="hidden bg-brand-500/15 border border-brand-400/35 rounded-2xl p-4 flex items-center gap-3">
           <div class="w-6 h-6 border-2 border-brand-300 border-t-transparent rounded-full animate-spin shrink-0"></div>
           <div>
@@ -618,7 +607,6 @@
           </div>
         </div>
 
-        <!-- Banner de Error -->
         <div id="ai-error-box" class="hidden bg-rose-950/75 border border-rose-500/50 rounded-2xl p-3.5 space-y-1.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-extrabold text-rose-300 flex items-center gap-1.5">
@@ -629,7 +617,6 @@
           <p id="ai-error-text" class="text-xs text-rose-100 leading-relaxed"></p>
         </div>
 
-        <!-- Botones de Acción -->
         <div class="flex flex-col gap-2.5 pt-2">
           <button id="btn-process-ai" onclick="processManifestWithGemini()" disabled class="btn-primary-3d w-full flex items-center justify-center gap-2 disabled:opacity-40 disabled:pointer-events-none text-white font-extrabold py-3.5 px-4 rounded-2xl text-sm">
             <i data-lucide="cpu" class="w-5 h-5"></i>
@@ -645,9 +632,7 @@
     </div>
   </div>
 
-  <!-- =========================================================================
-       MODAL 2: EDITAR DIRECCIÓN AMBIGUA / COORDENADAS
-       ========================================================================= -->
+  <!-- MODAL 2: EDITAR DIRECCIÓN AMBIGUA / COORDENADAS -->
   <div id="modal-edit-address" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="surface-elevated w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5">
       <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
@@ -689,9 +674,7 @@
     </div>
   </div>
 
-  <!-- =========================================================================
-       MODAL 3: REGISTRAR NOVEDAD / ENTREGA FALLIDA
-       ========================================================================= -->
+  <!-- MODAL 3: REGISTRAR NOVEDAD / ENTREGA FALLIDA -->
   <div id="modal-issue" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="surface-elevated w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5">
       <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
@@ -725,9 +708,7 @@
     </div>
   </div>
 
-  <!-- =========================================================================
-       MODAL 4: CIERRE DE JORNADA Y CUADRE DE CAJA
-       ========================================================================= -->
+  <!-- MODAL 4: CIERRE DE JORNADA Y CUADRE DE CAJA -->
   <div id="modal-summary" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="surface-elevated w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
@@ -746,14 +727,12 @@
       </div>
 
       <div class="mt-4 space-y-4">
-        <!-- Bóveda Financiera -->
         <div class="bg-gradient-to-br from-brand-700/35 via-obsidian-900 to-obsidian-950 border border-brand-400/35 rounded-2xl p-4 shadow-inner">
           <span class="text-xs font-bold text-brand-300 uppercase tracking-wider">Efectivo Recaudado (COD)</span>
           <div id="summary-cash-big" class="text-3xl font-black font-mono text-white mt-1">$0</div>
           <div id="summary-cash-sub" class="text-xs font-mono text-slate-400 mt-1">De $0 esperados en manifiesto</div>
         </div>
 
-        <!-- Contadores Operativos -->
         <div class="grid grid-cols-3 gap-2.5 text-center">
           <div class="bg-obsidian-950 border border-white/[0.07] rounded-2xl p-3 shadow-inner">
             <div id="sum-delivered" class="text-xl font-black font-mono text-brand-400">0</div>
@@ -769,13 +748,11 @@
           </div>
         </div>
 
-        <!-- Detalle de Cobros Realizados -->
         <div>
           <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Guías Cobradas (Contraentrega)</h4>
           <div id="summary-cod-list" class="space-y-1.5 text-xs"></div>
         </div>
 
-        <!-- Detalle de Novedades para Devolución -->
         <div>
           <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Retorno a Bodega (Novedades)</h4>
           <div id="summary-issues-list" class="space-y-1.5 text-xs"></div>
@@ -795,9 +772,7 @@
     </div>
   </div>
 
-  <!-- =========================================================================
-       MODAL 5: AJUSTES Y CONFIGURACIÓN DE API KEY
-       ========================================================================= -->
+  <!-- MODAL 5: AJUSTES Y CONFIGURACIÓN DE API KEY -->
   <div id="modal-settings" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="surface-elevated w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5">
       <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
@@ -887,12 +862,15 @@
     let mapInstance = null;
     let mapMarkersLayer = null;
     let mapRouteLine = null;
+    let driverMarker = null;
+    let driverWatchId = null;
 
     const appState = {
       depot: {
         lat: 2.9273,
         lng: -75.2819,
-        label: 'Centro Logístico Neiva'
+        label: 'Centro Logístico Neiva',
+        isLiveGps: false
       },
       stops: [],
       currentView: 'list',
@@ -1517,24 +1495,144 @@ Para cada fila de envío:
       return [...ordered, ...completed];
     }
 
-    function reoptimizeFromCurrentLocation() {
+    // =========================================================================
+    // RASTREO GPS EN TIEMPO REAL DEL REPARTIDOR
+    // =========================================================================
+    function updateGpsBadgeStatus(text, isLive = true) {
+      const badge = document.getElementById('gps-live-badge');
+      const label = document.getElementById('gps-live-text');
+      if (!badge || !label) return;
+      label.textContent = text;
+      if (isLive) {
+        badge.className = 'inline-flex items-center gap-1.5 font-mono text-[10px] font-extrabold bg-brand-500/15 text-brand-300 border border-brand-400/35 px-2.5 py-1 rounded-lg';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 font-mono text-[10px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-400/35 px-2.5 py-1 rounded-lg';
+      }
+    }
+
+    function applyDriverCoordinates(lat, lng, { reoptimize = false, centerMap = false } = {}) {
+      appState.depot = {
+        lat: Number(lat.toFixed(6)),
+        lng: Number(lng.toFixed(6)),
+        label: 'Ubicación Actual del Repartidor',
+        isLiveGps: true
+      };
+
+      if (reoptimize && appState.stops.length > 0) {
+        appState.stops = optimizeStopsOrder(appState.stops, appState.depot);
+      }
+
+      saveStateToStorage();
+      updateGpsBadgeStatus('GPS EN VIVO', true);
+
+      if (appState.currentView === 'map') {
+        renderMap({ autoFit: false });
+        if (centerMap && mapInstance) {
+          mapInstance.flyTo([appState.depot.lat, appState.depot.lng], 15, { duration: 0.8 });
+        }
+      } else {
+        renderApp();
+      }
+    }
+
+    function startLiveDriverTracking() {
+      if (!('geolocation' in navigator)) {
+        updateGpsBadgeStatus('SIN GPS', false);
+        showToast('Este dispositivo no soporta geolocalización GPS');
+        return;
+      }
+
+      updateGpsBadgeStatus('LOCALIZANDO...', false);
+
+      // 1. Lectura inmediata al entrar al mapa: centra y reordena la ruta desde el punto actual
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          applyDriverCoordinates(pos.coords.latitude, pos.coords.longitude, {
+            reoptimize: true,
+            centerMap: true
+          });
+          showToast('Ubicación actualizada y ruta ajustada');
+        },
+        (err) => {
+          console.warn('Error GPS inicial:', err);
+          updateGpsBadgeStatus('GPS INACTIVO', false);
+          showToast('Activa la ubicación del celular para rastrearte en el mapa');
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 5000 }
+      );
+
+      // 2. Seguimiento continuo mientras el repartidor se desplaza con el mapa abierto
+      if (driverWatchId !== null) {
+        navigator.geolocation.clearWatch(driverWatchId);
+      }
+
+      driverWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const movedKm = haversineDistance(
+            appState.depot.lat,
+            appState.depot.lng,
+            pos.coords.latitude,
+            pos.coords.longitude
+          );
+          // Solo actualizar si se desplazó más de 12 metros para evitar saltos por ruido GPS
+          if (!appState.depot.isLiveGps || movedKm > 0.012) {
+            applyDriverCoordinates(pos.coords.latitude, pos.coords.longitude, {
+              reoptimize: false,
+              centerMap: false
+            });
+          }
+        },
+        () => {
+          updateGpsBadgeStatus('SEÑAL DÉBIL', false);
+        },
+        { enableHighAccuracy: true, maximumAge: 4000, timeout: 10000 }
+      );
+    }
+
+    function stopLiveDriverTracking() {
+      if (driverWatchId !== null && 'geolocation' in navigator) {
+        navigator.geolocation.clearWatch(driverWatchId);
+        driverWatchId = null;
+      }
+    }
+
+    function centerOnDriver() {
+      if (!('geolocation' in navigator)) {
+        showToast('GPS no disponible');
+        return;
+      }
+      updateGpsBadgeStatus('CENTRANDO...', false);
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          applyDriverCoordinates(pos.coords.latitude, pos.coords.longitude, {
+            reoptimize: false,
+            centerMap: true
+          });
+        },
+        () => {
+          if (mapInstance) {
+            mapInstance.flyTo([appState.depot.lat, appState.depot.lng], 15);
+          }
+          showToast('No se pudo obtener señal GPS nueva');
+        },
+        { enableHighAccuracy: true, timeout: 7000 }
+      );
+    }
+
+    function reoptimizeFromCurrentLocation(manualTrigger = false) {
       if (appState.stops.length === 0) {
         showToast('Primero carga o escanea una planilla');
         return;
       }
 
       if ('geolocation' in navigator) {
-        showToast('Triangulando ubicación GPS del vehículo...');
+        if (manualTrigger) showToast('Obteniendo ubicación GPS actual...');
         navigator.geolocation.getCurrentPosition(
           (pos) => {
-            appState.depot = {
-              lat: pos.coords.latitude,
-              lng: pos.coords.longitude,
-              label: 'Ubicación Actual del Móvil'
-            };
-            appState.stops = optimizeStopsOrder(appState.stops, appState.depot);
-            saveStateToStorage();
-            renderApp();
+            applyDriverCoordinates(pos.coords.latitude, pos.coords.longitude, {
+              reoptimize: true,
+              centerMap: appState.currentView === 'map'
+            });
             showToast('Ruta recalculada desde tu ubicación actual');
           },
           () => {
@@ -1543,7 +1641,7 @@ Para cada fila de envío:
             renderApp();
             showToast('Ruta optimizada por proximidad');
           },
-          { enableHighAccuracy: true, timeout: 6000 }
+          { enableHighAccuracy: true, timeout: 7000 }
         );
       } else {
         appState.stops = optimizeStopsOrder(appState.stops, appState.depot);
@@ -1877,7 +1975,7 @@ Para cada fila de envío:
       const viewList = document.getElementById('view-list');
       const viewMap = document.getElementById('view-map');
 
-      if (appState.stops.length === 0) {
+      if (appState.stops.length === 0 && appState.currentView === 'list') {
         emptyState.classList.remove('hidden');
         filterBar.classList.add('hidden');
         viewList.classList.add('hidden');
@@ -1887,16 +1985,17 @@ Para cada fila de envío:
       }
 
       emptyState.classList.add('hidden');
-      filterBar.classList.remove('hidden');
 
       if (appState.currentView === 'list') {
+        filterBar.classList.remove('hidden');
         viewList.classList.remove('hidden');
         viewMap.classList.add('hidden');
         renderStopsList();
       } else {
+        filterBar.classList.add('hidden');
         viewList.classList.add('hidden');
         viewMap.classList.remove('hidden');
-        renderMap();
+        renderMap({ autoFit: true });
       }
 
       refreshIcons();
@@ -1908,13 +2007,17 @@ Para cada fila de envío:
       const tabMap = document.getElementById('tab-map');
 
       if (view === 'list') {
+        stopLiveDriverTracking();
         tabList.className = 'flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-brand-400 bg-brand-500/15 transition';
         tabMap.className = 'flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white transition';
+        renderApp();
       } else {
         tabMap.className = 'flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-brand-400 bg-brand-500/15 transition';
         tabList.className = 'flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white transition';
+        renderApp();
+        // Al entrar al mapa, activar ubicación actual del repartidor automáticamente
+        startLiveDriverTracking();
       }
-      renderApp();
     }
 
     function setFilter(filterKey) {
@@ -1963,7 +2066,6 @@ Para cada fila de envío:
         const isDone = status === 'delivered';
         const isIssue = status === 'issue';
 
-        // Selección de superficie 3D según estado
         const surfaceClass = isDone
           ? 'surface-done opacity-80'
           : isIssue
@@ -2003,7 +2105,6 @@ Para cada fila de envío:
         card.innerHTML = `
           <div class="flex items-start justify-between gap-2.5">
             <div class="flex items-start gap-3 min-w-0">
-              <!-- Placa numérica con relieve -->
               <div class="w-10 h-10 rounded-2xl ${badgeStyle} font-mono font-black text-sm flex items-center justify-center shrink-0">
                 ${isDone ? '✓' : routeNumber}
               </div>
@@ -2033,14 +2134,12 @@ Para cada fila de envío:
             </button>
           </div>
 
-          <!-- Lista de Guías -->
           <div class="mt-3 space-y-1.5">
             ${packagesDetailHtml}
           </div>
 
           ${isIssue ? `<div class="mt-2.5 text-[11px] font-bold text-rose-200 bg-rose-950/70 border border-rose-500/35 rounded-xl px-3 py-2">Causal Novedad: ${primaryPkg.issueReason || 'No entregado'}</div>` : ''}
 
-          <!-- Separador tipo Ticket de Embarque con muescas -->
           <div class="waybill-divider mt-3.5 pt-3 grid grid-cols-4 gap-2">
             <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-secondary-3d flex flex-col sm:flex-row items-center justify-center gap-1 text-sky-300 py-2.5 px-2 rounded-xl text-[11px] font-bold">
               <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
@@ -2095,12 +2194,12 @@ Para cada fila de envío:
       refreshIcons();
     }
 
-    function renderMap() {
+    function renderMap({ autoFit = true } = {}) {
       const mapEl = document.getElementById('map-canvas');
       if (!mapEl) return;
 
       if (!mapInstance) {
-        mapInstance = L.map('map-canvas', { zoomControl: true }).setView([appState.depot.lat, appState.depot.lng], 13);
+        mapInstance = L.map('map-canvas', { zoomControl: true }).setView([appState.depot.lat, appState.depot.lng], 14);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: '&copy; OpenStreetMap contributors',
           className: 'osm-dark-tiles',
@@ -2121,8 +2220,8 @@ Para cada fila de envío:
       const startIcon = L.divIcon({
         className: '',
         html: `
-          <div class="pin-truck-depot flex items-center justify-center" style="width:38px;height:38px;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <div class="pin-truck-depot flex items-center justify-center" style="width:40px;height:40px;">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
               <path d="M15 18H9"/>
               <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
@@ -2131,11 +2230,12 @@ Para cada fila de envío:
             </svg>
           </div>
         `,
-        iconSize: [38, 38],
-        iconAnchor: [19, 19]
+        iconSize: [40, 40],
+        iconAnchor: [20, 20]
       });
-      L.marker([appState.depot.lat, appState.depot.lng], { icon: startIcon })
-        .bindPopup(`<strong>🚚 ${appState.depot.label}</strong>`)
+
+      driverMarker = L.marker([appState.depot.lat, appState.depot.lng], { icon: startIcon, zIndexOffset: 1000 })
+        .bindPopup(`<strong>🚚 ${appState.depot.label}</strong><br><span style="font-size:11px;color:#94a3b8;">${appState.depot.lat.toFixed(5)}, ${appState.depot.lng.toFixed(5)}</span>`)
         .addTo(mapMarkersLayer);
 
       appState.stops.forEach((stop, index) => {
@@ -2178,14 +2278,20 @@ Para cada fila de envío:
         }).addTo(mapInstance);
       }
 
-      fitMapBounds();
+      if (autoFit) {
+        fitMapBounds();
+      }
     }
 
     function fitMapBounds() {
-      if (!mapInstance || appState.stops.length === 0) return;
+      if (!mapInstance) return;
       const bounds = L.latLngBounds([[appState.depot.lat, appState.depot.lng]]);
       appState.stops.forEach(s => bounds.extend([s.lat, s.lng]));
-      mapInstance.fitBounds(bounds, { padding: [36, 36] });
+      if (appState.stops.length > 0) {
+        mapInstance.fitBounds(bounds, { padding: [36, 36] });
+      } else {
+        mapInstance.setView([appState.depot.lat, appState.depot.lng], 15);
+      }
     }
 
     // =========================================================================
