@@ -455,22 +455,22 @@
         Listo para iniciar recorrido
       </h2>
       <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto mb-7 leading-relaxed">
-        Captura una foto de la planilla impresa para digitalizar guías, agrupar paquetes del mismo destino y trazar la ruta más eficiente desde tu ubicación actual.
+        Toma una foto con tu cámara o sube la imagen de la planilla desde tu galería para digitalizar guías, agrupar envíos y trazar la ruta óptima.
       </p>
 
       <div class="flex flex-col sm:flex-row gap-3 max-w-md mx-auto relative z-10">
-        <button onclick="openScannerModal()" class="btn-primary-3d flex-1 flex items-center justify-center gap-2 text-white font-extrabold py-3.5 px-5 rounded-2xl text-sm">
+        <button onclick="openScannerModal('camera')" class="btn-primary-3d flex-1 flex items-center justify-center gap-2 text-white font-extrabold py-3.5 px-5 rounded-2xl text-sm">
           <i data-lucide="camera" class="w-5 h-5"></i>
           <span>Escanear Planilla</span>
         </button>
-        <button onclick="loadSampleManifest()" class="btn-secondary-3d flex-1 flex items-center justify-center gap-2 text-slate-200 font-bold py-3.5 px-5 rounded-2xl text-sm">
-          <i data-lucide="truck" class="w-5 h-5 text-brand-400"></i>
-          <span>Cargar Ruta Neiva</span>
+        <button onclick="openScannerModal('gallery')" class="btn-secondary-3d flex-1 flex items-center justify-center gap-2 text-slate-200 font-bold py-3.5 px-5 rounded-2xl text-sm">
+          <i data-lucide="image-plus" class="w-5 h-5 text-brand-400"></i>
+          <span>Cargar Planilla</span>
         </button>
       </div>
     </section>
 
-    <!-- VISTA 1: MANIFIESTO DE PARADAS -->
+    <!-- VISTA 1: PLANILLA DE PARADAS -->
     <section id="view-list" class="hidden space-y-3.5">
       <div id="stops-container" class="space-y-3.5"></div>
     </section>
@@ -478,7 +478,6 @@
     <!-- VISTA 2: MAPA SATELITAL / TELEMETRÍA EN VIVO -->
     <section id="view-map" class="hidden">
       <div class="surface-elevated rounded-3xl overflow-hidden">
-        <!-- Barra superior del mapa con indicador de GPS en tiempo real -->
         <div class="p-3.5 border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-3">
             <span id="gps-live-badge" class="inline-flex items-center gap-1.5 font-mono text-[10px] font-extrabold bg-brand-500/15 text-brand-300 border border-brand-400/35 px-2.5 py-1 rounded-lg">
@@ -496,6 +495,10 @@
             <button onclick="fitMapBounds()" class="btn-secondary-3d text-slate-200 font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 text-[11px]" title="Ver toda la ruta">
               <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Ruta
             </button>
+            <button onclick="openFullRouteInGoogleMaps()" class="btn-primary-3d text-white font-extrabold px-2.5 py-1.5 rounded-xl flex items-center gap-1 text-[11px]" title="Abrir recorrido optimizado en Google Maps">
+              <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+              <span>Google Maps</span>
+            </button>
           </div>
         </div>
         <div id="map-canvas" class="w-full h-[64vh] min-h-[420px] z-10"></div>
@@ -509,8 +512,8 @@
        ========================================================================= -->
   <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-md bg-obsidian-900/90 backdrop-blur-2xl border border-white/[0.1] border-t-white/[0.18] rounded-2xl px-2 py-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.9)] flex items-center justify-between">
     <button id="tab-list" onclick="switchView('list')" class="flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-brand-400 bg-brand-500/15 transition">
-      <i data-lucide="layers" class="w-4 h-4 mb-0.5"></i>
-      <span class="text-[10px] font-extrabold tracking-wide">Manifiesto</span>
+      <i data-lucide="clipboard-list" class="w-4 h-4 mb-0.5"></i>
+      <span class="text-[10px] font-extrabold tracking-wide">Planilla</span>
     </button>
 
     <button id="tab-map" onclick="switchView('map')" class="flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white transition">
@@ -518,24 +521,25 @@
       <span class="text-[10px] font-bold tracking-wide">Mapa Ruta</span>
     </button>
 
+    <!-- Botón Central Elevado de Escaneo -->
     <div class="px-2 -mt-5">
-      <button onclick="openScannerModal()" class="btn-primary-3d w-13 h-13 p-3.5 rounded-2xl text-white flex items-center justify-center shadow-[0_10px_25px_rgba(0,184,98,0.55)]" title="Escanear Planilla">
+      <button onclick="openScannerModal('camera')" class="btn-primary-3d w-13 h-13 p-3.5 rounded-2xl text-white flex items-center justify-center shadow-[0_10px_25px_rgba(0,184,98,0.55)]" title="Escanear o Cargar Planilla">
         <i data-lucide="scan-line" class="w-6 h-6"></i>
       </button>
     </div>
+
+    <button onclick="openScannerModal('gallery')" class="flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white transition" title="Subir foto desde galería">
+      <i data-lucide="image-plus" class="w-4 h-4 mb-0.5 text-sky-400"></i>
+      <span class="text-[10px] font-bold tracking-wide">Cargar</span>
+    </button>
 
     <button onclick="openSummaryModal()" class="flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white transition">
       <i data-lucide="wallet" class="w-4 h-4 mb-0.5 text-amber-400"></i>
       <span class="text-[10px] font-bold tracking-wide">Cierre Caja</span>
     </button>
-
-    <button onclick="loadSampleManifest()" class="flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white transition" title="Cargar datos de prueba">
-      <i data-lucide="database" class="w-4 h-4 mb-0.5 text-sky-400"></i>
-      <span class="text-[10px] font-bold tracking-wide">Demo</span>
-    </button>
   </nav>
 
-  <!-- MODAL 1: ESCÁNER DE PLANILLA CON IA -->
+  <!-- MODAL 1: ESCÁNER / CARGA DE PLANILLA CON IA -->
   <div id="modal-scanner" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="surface-elevated w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3.5 border-b border-white/[0.08]">
@@ -545,7 +549,7 @@
           </div>
           <div>
             <h3 class="text-base font-extrabold text-white">Digitalizar Planilla con IA</h3>
-            <p class="text-xs text-slate-400">Reconocimiento óptico de guías y cobros COD</p>
+            <p class="text-xs text-slate-400">Captura con cámara o sube la imagen desde galería</p>
           </div>
         </div>
         <button onclick="closeScannerModal()" class="btn-secondary-3d p-2 rounded-xl text-slate-400 hover:text-white">
@@ -574,27 +578,44 @@
           <input type="text" id="city-context" value="Neiva, Huila, Colombia" class="w-full bg-obsidian-950 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-sm text-white font-medium focus:outline-none focus:border-brand-400 shadow-inner" />
         </div>
 
+        <!-- Botones rápidos de Cámara vs Galería -->
         <div>
-          <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Captura de Manifiesto Impreso</label>
-          <label for="manifest-file-input" class="relative overflow-hidden flex flex-col items-center justify-center border-2 border-dashed border-slate-700 hover:border-brand-400 bg-obsidian-950/90 rounded-2xl p-6 cursor-pointer transition text-center group shadow-inner">
+          <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Imagen de la Planilla</label>
+          
+          <div class="grid grid-cols-2 gap-2.5 mb-2.5">
+            <button type="button" onclick="triggerCameraInput()" class="btn-secondary-3d flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-extrabold text-brand-300">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+              <span>Usar Cámara</span>
+            </button>
+            <button type="button" onclick="triggerGalleryInput()" class="btn-secondary-3d flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-extrabold text-sky-300">
+              <i data-lucide="image-plus" class="w-4 h-4"></i>
+              <span>Abrir Galería</span>
+            </button>
+          </div>
+
+          <div onclick="triggerGalleryInput()" class="relative overflow-hidden flex flex-col items-center justify-center border-2 border-dashed border-slate-700 hover:border-brand-400 bg-obsidian-950/90 rounded-2xl p-5 cursor-pointer transition text-center group shadow-inner">
             <div class="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-brand-400 to-transparent opacity-0 group-hover:opacity-100" style="animation: scanLaser 2.2s ease-in-out infinite;"></div>
             
             <div id="upload-placeholder" class="flex flex-col items-center">
-              <div class="w-13 h-13 p-3 rounded-2xl bg-brand-500/15 border border-brand-400/30 flex items-center justify-center mb-2.5 group-hover:scale-105 transition shadow-lg">
-                <i data-lucide="camera" class="w-6 h-6 text-brand-300"></i>
+              <div class="w-12 h-12 p-2.5 rounded-2xl bg-brand-500/15 border border-brand-400/30 flex items-center justify-center mb-2 group-hover:scale-105 transition shadow-lg">
+                <i data-lucide="file-image" class="w-6 h-6 text-brand-300"></i>
               </div>
-              <span class="text-sm font-extrabold text-white">Tomar foto o subir planilla</span>
-              <span class="text-xs text-slate-400 mt-1">Asegura buena luz sobre guías, direcciones y valores COD</span>
+              <span class="text-xs font-extrabold text-white">Vista previa de la planilla</span>
+              <span class="text-[11px] text-slate-400 mt-0.5">Asegura buena luz sobre guías, direcciones y valores COD</span>
             </div>
             <img id="image-preview" class="hidden max-h-52 rounded-xl object-contain border border-slate-700 shadow-lg" alt="Vista previa de planilla" />
-          </label>
-          <input id="manifest-file-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelected(event)" />
+          </div>
+
+          <!-- Input exclusivo para Cámara -->
+          <input id="manifest-camera-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelected(event)" />
+          <!-- Input exclusivo para Galería / Archivos -->
+          <input id="manifest-gallery-input" type="file" accept="image/*" class="hidden" onchange="handleImageSelected(event)" />
         </div>
 
         <div class="flex items-center justify-between bg-obsidian-950 border border-white/[0.07] rounded-xl p-3.5">
           <div>
             <span class="text-xs font-bold text-white block">¿Es una hoja adicional (ej. Hoja 2 de 2)?</span>
-            <span class="text-[11px] text-slate-400">Actívalo para anexar envíos a la ruta actual</span>
+            <span class="text-[11px] text-slate-400">Actívalo para anexar envíos a la planilla actual</span>
           </div>
           <input type="checkbox" id="append-mode" class="w-5 h-5 rounded accent-brand-500" />
         </div>
@@ -617,15 +638,10 @@
           <p id="ai-error-text" class="text-xs text-rose-100 leading-relaxed"></p>
         </div>
 
-        <div class="flex flex-col gap-2.5 pt-2">
+        <div class="pt-1">
           <button id="btn-process-ai" onclick="processManifestWithGemini()" disabled class="btn-primary-3d w-full flex items-center justify-center gap-2 disabled:opacity-40 disabled:pointer-events-none text-white font-extrabold py-3.5 px-4 rounded-2xl text-sm">
             <i data-lucide="cpu" class="w-5 h-5"></i>
             <span>Extraer y Trazar Ruta</span>
-          </button>
-          
-          <button onclick="loadSampleManifest(); closeScannerModal();" class="btn-secondary-3d w-full flex items-center justify-center gap-2 text-brand-300 font-bold py-3 px-4 rounded-2xl text-xs">
-            <i data-lucide="database" class="w-4 h-4"></i>
-            <span>Cargar 19 envíos reales de prueba (Neiva)</span>
           </button>
         </div>
       </div>
@@ -651,7 +667,12 @@
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-300 mb-1">Dirección Estandarizada</label>
-          <input type="text" id="edit-clean-address" class="w-full bg-obsidian-950 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-sm text-white font-semibold focus:outline-none focus:border-brand-400" />
+          <div class="flex gap-2">
+            <input type="text" id="edit-clean-address" class="flex-1 bg-obsidian-950 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-sm text-white font-semibold focus:outline-none focus:border-brand-400" />
+            <button type="button" onclick="regeocodeEditedAddress()" class="btn-secondary-3d px-3 py-2 rounded-xl text-xs font-bold text-brand-300 shrink-0" title="Buscar coordenadas reales">
+              <i data-lucide="search" class="w-4 h-4"></i>
+            </button>
+          </div>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-300 mb-1">Barrio / Punto de Referencia</label>
@@ -687,7 +708,7 @@
       </div>
       <div class="mt-4 space-y-2.5">
         <input type="hidden" id="issue-stop-id" />
-        <p class="text-xs text-slate-300 mb-2">Selecciona la causal operativa para registrar en el manifiesto de retorno a bodega:</p>
+        <p class="text-xs text-slate-300 mb-2">Selecciona la causal operativa para registrar en la planilla de retorno a bodega:</p>
         <button onclick="confirmIssue('Destinatario ausente / Predio cerrado')" class="btn-secondary-3d w-full text-left px-4 py-3 rounded-xl text-sm font-semibold text-white flex items-center justify-between">
           <span>🏠 Destinatario ausente / Predio cerrado</span>
           <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
@@ -730,7 +751,7 @@
         <div class="bg-gradient-to-br from-brand-700/35 via-obsidian-900 to-obsidian-950 border border-brand-400/35 rounded-2xl p-4 shadow-inner">
           <span class="text-xs font-bold text-brand-300 uppercase tracking-wider">Efectivo Recaudado (COD)</span>
           <div id="summary-cash-big" class="text-3xl font-black font-mono text-white mt-1">$0</div>
-          <div id="summary-cash-sub" class="text-xs font-mono text-slate-400 mt-1">De $0 esperados en manifiesto</div>
+          <div id="summary-cash-sub" class="text-xs font-mono text-slate-400 mt-1">De $0 esperados en planilla</div>
         </div>
 
         <div class="grid grid-cols-3 gap-2.5 text-center">
@@ -806,7 +827,7 @@
             </button>
           </div>
           <div id="settings-key-validation" class="mt-2 text-xs font-medium text-slate-400">
-            Almacenamiento cifrado local en el navegador. No se envía a terceros.
+            Almacenamiento local en el navegador. No se envía a terceros.
           </div>
         </div>
 
@@ -852,9 +873,9 @@
     setInterval(updateCockpitClock, 15000);
 
     // =========================================================================
-    // CONFIGURACIÓN BASE, ESTADO GLOBAL Y GEOCODIFICACIÓN LOCAL (NEIVA)
+    // CONFIGURACIÓN BASE Y ESTADO GLOBAL
     // =========================================================================
-    const STORAGE_KEY = 'rutaexpress_neiva_state_v1';
+    const STORAGE_KEY = 'rutaexpress_neiva_state_v3';
     const API_KEY_STORAGE = 'rutaexpress_gemini_api_key';
 
     let selectedImageBase64 = null;
@@ -864,6 +885,8 @@
     let mapRouteLine = null;
     let driverMarker = null;
     let driverWatchId = null;
+    let routeRequestId = 0; // Evita que respuestas OSRM antiguas reemplacen rutas nuevas.
+    let drivingOptimizationRequestId = 0; // Evita aplicar matrices de tiempos obsoletas.
 
     const appState = {
       depot: {
@@ -877,48 +900,177 @@
       currentFilter: 'all'
     };
 
-    const NEIVA_SECTORS_GEO = [
-      { keys: ['oasis', 'max duque', 'cra 33'], lat: 2.9178, lng: -75.2764, sector: 'C.C. Oasis' },
-      { keys: ['surabastos', 'vi surabastos'], lat: 2.8965, lng: -75.2882, sector: 'Surabastos' },
-      { keys: ['zona industrial', 'taller nissan'], lat: 2.9052, lng: -75.2865, sector: 'Zona Industrial' },
-      { keys: ['via al sur', 'km 3'], lat: 2.8930, lng: -75.2898, sector: 'Vía al Sur' },
-      { keys: ['timanco'], lat: 2.9108, lng: -75.2760, sector: 'Timanco' },
-      { keys: ['puertas del sol'], lat: 2.9061, lng: -75.2719, sector: 'Puertas del Sol' },
-      { keys: ['goya'], lat: 2.8988, lng: -75.2845, sector: 'Conjunto Goya' },
-      { keys: ['aquaviva'], lat: 2.9075, lng: -75.2712, sector: 'Conjunto Aquaviva' },
-      { keys: ['arezzo'], lat: 2.9042, lng: -75.2725, sector: 'Conjunto Arezzo' },
-      { keys: ['encenillo'], lat: 2.9065, lng: -75.2703, sector: 'Conjunto Encenillo' },
-      { keys: ['multicentro', 'multice'], lat: 2.9068, lng: -75.2804, sector: 'Multicentro' },
-      { keys: ['bosques'], lat: 2.8995, lng: -75.2791, sector: 'Bosques de San Luis' },
-      { keys: ['bloque 4'], lat: 2.9152, lng: -75.2825, sector: 'Barrio Bloque 4' },
-      { keys: ['barrio sur'], lat: 2.9012, lng: -75.2735, sector: 'Barrio Sur' }
-    ];
+    // =========================================================================
+    // GEOCODIFICACIÓN PARA COLOMBIA (ARCGIS + PHOTON)
+    // =========================================================================
+    // v4 invalida la caché anterior, que podía contener coordenadas de Neiva
+    // incorrectas o resultados aproximados.
+    const GEO_CACHE_KEY = 'rutaexpress_geocache_v4';
 
-    function geocodeNeivaLocal(text, aiLat, aiLng) {
-      const norm = (text || '')
+    function loadGeoCache() {
+      try {
+        return JSON.parse(localStorage.getItem(GEO_CACHE_KEY) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function saveGeoCache(cache) {
+      try {
+        localStorage.setItem(GEO_CACHE_KEY, JSON.stringify(cache));
+      } catch (error) {
+        console.warn('No se pudo guardar la caché geográfica:', error);
+      }
+    }
+
+    // Caja geográfica amplia de Colombia continental e insular.
+    // No limita los resultados a Neiva.
+    function isValidColombiaCoord(lat, lng) {
+      lat = Number(lat);
+      lng = Number(lng);
+      return Number.isFinite(lat) && Number.isFinite(lng) &&
+             lat >= -4.5 && lat <= 13.5 &&
+             lng >= -82.5 && lng <= -66.5;
+    }
+
+    function normalizeGeoText(value) {
+      return String(value || '')
         .toLowerCase()
         .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '');
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
 
-      for (const item of NEIVA_SECTORS_GEO) {
-        if (item.keys.some(k => norm.includes(k))) {
-          return { lat: item.lat, lng: item.lng, sector: item.sector };
+    function getCityFromContext(cityContext) {
+      return String(cityContext || '').split(',')[0].trim();
+    }
+
+    function buildColombianGeoQueries(address, sector, city) {
+      const queries = [];
+      const clean = String(address || '')
+        .replace(/#/g, ' ')
+        .replace(/\bno\.?\s*/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const context = String(city || 'Colombia').trim();
+
+      // La dirección completa siempre tiene prioridad. No eliminar la placa.
+      if (clean) queries.push(`${clean}, ${context}, Colombia`);
+      // Un sector sirve como referencia secundaria, nunca como dirección exacta.
+      if (!clean && sector) queries.push(`${sector}, ${context}, Colombia`);
+
+      return [...new Set(queries)];
+    }
+
+    async function arcgisSearch(queryText) {
+      const params = new URLSearchParams({
+        SingleLine: queryText,
+        countryCode: 'COL',
+        maxLocations: '5',
+        outFields: '*',
+        forStorage: 'false',
+        f: 'json'
+      });
+      const url = 'https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?' + params.toString();
+      const response = await fetchWithTimeout(url, {}, 9000);
+      if (!response.ok) return null;
+
+      const data = await response.json();
+      const acceptedTypes = ['PointAddress', 'StreetAddress'];
+      const candidates = (data?.candidates || [])
+        .filter(candidate => {
+          const score = Number(candidate.score || 0);
+          const type = candidate.attributes?.Addr_type;
+          const lat = Number(candidate.location?.y);
+          const lng = Number(candidate.location?.x);
+          return score >= 88 && acceptedTypes.includes(type) &&
+                 isValidColombiaCoord(lat, lng);
+        })
+        .sort((a, b) => Number(b.score) - Number(a.score));
+
+      if (!candidates.length) return null;
+      const best = candidates[0];
+      return {
+        lat: Number(best.location.y),
+        lng: Number(best.location.x),
+        precision: best.attributes?.Addr_type === 'PointAddress' ? 'direccion' : 'via',
+        score: Number(best.score),
+        matchedAddr: best.address || queryText,
+        provider: 'ArcGIS'
+      };
+    }
+
+    async function photonSearch(queryText, cityContext) {
+      const params = new URLSearchParams({ q: queryText, limit: '5' });
+      const response = await fetchWithTimeout(`https://photon.komoot.io/api/?${params.toString()}`, {}, 9000);
+      if (!response.ok) return null;
+
+      const data = await response.json();
+      const targetCity = normalizeGeoText(getCityFromContext(cityContext));
+
+      for (const feature of (data?.features || [])) {
+        const properties = feature?.properties || {};
+        const coordinates = feature?.geometry?.coordinates || [];
+        const lng = Number(coordinates[0]);
+        const lat = Number(coordinates[1]);
+        const country = normalizeGeoText(properties.country);
+        const resultCity = normalizeGeoText(
+          properties.city || properties.locality || properties.district || properties.county
+        );
+        const resultType = normalizeGeoText(properties.type);
+
+        if (!isValidColombiaCoord(lat, lng)) continue;
+        if (country !== 'colombia') continue;
+        // Sin ciudad verificable o si la ciudad no coincide, no aceptar.
+        if (targetCity && (!resultCity || !resultCity.includes(targetCity))) continue;
+        if (['state', 'country', 'district'].includes(resultType)) continue;
+
+        return {
+          lat,
+          lng,
+          precision: 'referencia',
+          score: null,
+          matchedAddr: properties.name || queryText,
+          provider: 'Photon'
+        };
+      }
+      return null;
+    }
+
+    async function geocodeAddressReal(address, sector, city) {
+      const cache = loadGeoCache();
+      const key = `${address}|${sector}|${city}`.toLowerCase().trim();
+
+      if (cache[key] && isValidColombiaCoord(cache[key].lat, cache[key].lng)) {
+        return cache[key];
+      }
+
+      const queries = buildColombianGeoQueries(address, sector, city);
+      for (const query of queries) {
+        try {
+          const arcResult = await arcgisSearch(query);
+          if (arcResult) {
+            cache[key] = arcResult;
+            saveGeoCache(cache);
+            return arcResult;
+          }
+        } catch (error) {
+          console.warn('Error en ArcGIS:', error);
+        }
+
+        try {
+          const photonResult = await photonSearch(query, city);
+          if (photonResult) {
+            cache[key] = photonResult;
+            saveGeoCache(cache);
+            return photonResult;
+          }
+        } catch (error) {
+          console.warn('Error en Photon:', error);
         }
       }
-
-      const validLat = typeof aiLat === 'number' && aiLat >= 2.85 && aiLat <= 2.98;
-      const validLng = typeof aiLng === 'number' && aiLng >= -75.34 && aiLng <= -75.23;
-      if (validLat && validLng) {
-        return { lat: aiLat, lng: aiLng, sector: '' };
-      }
-
-      const jitterLat = (Math.random() - 0.5) * 0.015;
-      const jitterLng = (Math.random() - 0.5) * 0.015;
-      return {
-        lat: Number((2.9120 + jitterLat).toFixed(5)),
-        lng: Number((-75.2810 + jitterLng).toFixed(5)),
-        sector: ''
-      };
+      return null;
     }
 
     function getStoredApiKey() {
@@ -1148,8 +1300,24 @@
     }
 
     // =========================================================================
-    // INTEGRACIÓN CON GEMINI API (OCR MULTIMODAL + COMPRESIÓN CANVAS)
+    // SELECTORES DE CÁMARA Y GALERÍA + COMPRESIÓN CANVAS
     // =========================================================================
+    function triggerCameraInput() {
+      const input = document.getElementById('manifest-camera-input');
+      if (input) {
+        input.value = '';
+        input.click();
+      }
+    }
+
+    function triggerGalleryInput() {
+      const input = document.getElementById('manifest-gallery-input');
+      if (input) {
+        input.value = '';
+        input.click();
+      }
+    }
+
     function compressImageFileToJpegBase64(file, maxDimension = 1600, quality = 0.82) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1242,7 +1410,7 @@
         if (err.name === 'AbortError') {
           throw new Error('Tiempo de espera agotado (25s). Revisa tu conexión a internet o intenta con una foto más nítida.');
         }
-        throw new Error('Error de red al conectar con Google Gemini. Verifica tu conexión a internet.');
+        throw new Error('Error de red al conectar con el servidor. Verifica tu conexión a internet.');
       }
     }
 
@@ -1258,7 +1426,7 @@
       }
 
       if (!selectedImageBase64) {
-        showScannerError('Primero selecciona o toma una foto de la planilla.');
+        showScannerError('Primero toma una foto o selecciona la planilla desde tu galería.');
         return;
       }
 
@@ -1280,12 +1448,11 @@ Para cada fila de envío:
 2. "destinatario": Nombre de la persona o empresa que recibe.
 3. "telefono": Número celular o teléfono de contacto (solo dígitos, prioriza el celular que empieza por 3).
 4. "direccion_original": El texto exacto de la dirección como aparece en el papel.
-5. "direccion_limpia": Limpia y estandariza la nomenclatura colombiana para búsqueda en mapa en ${cityContext} (ejemplo: convierte "kr 5 sur # 26 - 212 taller nissan" en "Carrera 5 Sur # 26-212, ${cityContext}").
+5. "direccion_limpia": Limpia y estandariza la nomenclatura colombiana para búsqueda en mapa en ${cityContext} (ejemplo: convierte "kr 5 sur # 26 - 212 taller nissan" en "Carrera 5 Sur # 26-212").
 6. "sector": Barrio, conjunto residencial, centro comercial o zona industrial identificada (ej. "Zona Industrial", "C.C. Oasis", "Timanco").
 7. "tipo_servicio": Código del servicio (ej. "COD", "IND", "REC"). Si tiene un valor monetario en la columna COBRO, asegúrate de marcar "COD".
 8. "valor_cobro": Valor numérico entero a cobrar en pesos colombianos (ej. si dice 22.200 devuelve 22200; si no tiene cobro devuelve 0).
-9. "lat" y "lng": Coordenadas geográficas aproximadas reales dentro de ${cityContext} según el barrio/sector/nomenclatura (en Neiva las latitudes rondan entre 2.8900 y 2.9600, y longitudes entre -75.3000 y -75.2600).
-10. "ambigua": true si la dirección es ambigua, incompleta o difícil de ubicar en mapa (ej. "km 3 via al sur cerca al establecimiento..."), false si es nomenclatura clara.`;
+9. "ambigua": true si la dirección es ambigua, incompleta o difícil de ubicar en mapa (ej. "km 3 via al sur cerca al establecimiento..."), false si es nomenclatura clara.`;
 
       const payload = {
         contents: [
@@ -1317,11 +1484,9 @@ Para cada fila de envío:
                 sector: { type: "STRING" },
                 tipo_servicio: { type: "STRING" },
                 valor_cobro: { type: "NUMBER" },
-                lat: { type: "NUMBER" },
-                lng: { type: "NUMBER" },
                 ambigua: { type: "BOOLEAN" }
               },
-              required: ["guia", "destinatario", "direccion_limpia", "tipo_servicio", "valor_cobro", "lat", "lng"]
+              required: ["guia", "destinatario", "direccion_limpia", "tipo_servicio", "valor_cobro"]
             }
           }
         }
@@ -1347,7 +1512,10 @@ Para cada fila de envío:
           throw new Error('No se detectaron paquetes en la foto. Acerca más la cámara a la tabla de envíos.');
         }
 
-        ingestPackagesIntoRoute(extractedPackages, appendMode);
+        if (loadingTitle) loadingTitle.textContent = 'Geocodificando direcciones reales en Neiva...';
+        if (loadingDesc) loadingDesc.textContent = `Ubicando ${extractedPackages.length} direcciones en ${cityContext}...`;
+
+        await ingestPackagesIntoRoute(extractedPackages, appendMode);
         closeScannerModal();
         showToast(`¡Listo con ${modelUsed}! ${extractedPackages.length} paquetes cargados`);
       } catch (error) {
@@ -1373,39 +1541,49 @@ Para cada fila de envío:
         .replace(/[^a-z0-9]/g, '');
     }
 
-    function ingestPackagesIntoRoute(rawPackages, append = false) {
+    async function ingestPackagesIntoRoute(rawPackages, append = false) {
+      const city = document.getElementById('city-context').value.trim() || 'Neiva, Huila, Colombia';
+      showToast('Geocodificando direcciones en Colombia...');
       const existingPackages = append ? appState.stops.flatMap(s => s.packages) : [];
-      const allPackages = [
-        ...existingPackages,
-        ...rawPackages.map((p, idx) => {
-          const cleanAddr = String(p.direccion_limpia || p.direccion_normalizada || p.direccion_original || '').trim();
-          const origAddr = String(p.direccion_original || cleanAddr).trim();
-          const geo = geocodeNeivaLocal(`${cleanAddr} ${origAddr} ${p.sector || p.referencia || ''}`, p.lat, p.lng);
-          const sectorRef = String(p.sector || p.referencia || geo.sector || '').trim();
+      const newPackages = [];
 
-          return {
-            pkgId: `pkg_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
-            guia: String(p.guia || '').trim(),
-            destinatario: String(p.destinatario || 'Destinatario').trim(),
-            telefono: String(p.telefono || '').replace(/\D/g, ''),
-            direccion_original: origAddr,
-            direccion_normalizada: cleanAddr,
-            referencia: sectorRef,
-            tipo_servicio: String(p.tipo_servicio || 'IND').toUpperCase(),
-            valor_cobro: Number(p.valor_cobro) || 0,
-            lat: geo.lat,
-            lng: geo.lng,
-            alerta_direccion: Boolean(p.ambigua !== undefined ? p.ambigua : p.alerta_direccion),
-            status: p.status || 'pending',
-            issueReason: p.issueReason || ''
-          };
-        })
-      ];
+      for (const [idx, p] of rawPackages.entries()) {
+        const cleanAddr = String(p.direccion_limpia || p.direccion_original || '').trim();
+        const origAddr = String(p.direccion_original || cleanAddr).trim();
+        const sector = String(p.sector || '').trim();
+        const geo = await geocodeAddressReal(cleanAddr, sector, city);
 
+        newPackages.push({
+          pkgId: `pkg_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+          guia: String(p.guia || '').trim(),
+          destinatario: String(p.destinatario || 'Destinatario').trim(),
+          telefono: String(p.telefono || '').replace(/\D/g, ''),
+          direccion_original: origAddr,
+          direccion_normalizada: cleanAddr,
+          referencia: sector,
+          tipo_servicio: String(p.tipo_servicio || 'IND').toUpperCase(),
+          valor_cobro: Number(p.valor_cobro) || 0,
+          lat: geo ? Number(geo.lat) : null,
+          lng: geo ? Number(geo.lng) : null,
+          geoPrecision: geo ? geo.precision : 'ninguna',
+          geoProvider: geo ? geo.provider : null,
+          geoMatch: geo ? geo.matchedAddr : null,
+          alerta_direccion: Boolean(p.ambigua) || !geo || geo.precision === 'referencia',
+          status: 'pending',
+          issueReason: ''
+        });
+      }
+
+      const allPackages = [...existingPackages, ...newPackages];
       const stopMap = new Map();
 
       allPackages.forEach(pkg => {
-        const key = normalizeAddressKey(pkg.direccion_normalizada) || pkg.pkgId;
+        const addressKey = normalizeAddressKey(pkg.direccion_normalizada) || pkg.pkgId;
+        const hasCoords = isValidColombiaCoord(pkg.lat, pkg.lng);
+        const key = hasCoords
+          ? `${addressKey}_${Number(pkg.lat).toFixed(5)}_${Number(pkg.lng).toFixed(5)}`
+          : `${addressKey}_sin_coordenadas`;
+
         if (stopMap.has(key)) {
           const group = stopMap.get(key);
           group.packages.push(pkg);
@@ -1417,16 +1595,19 @@ Para cada fila de envío:
             direccion_normalizada: pkg.direccion_normalizada,
             direccion_original: pkg.direccion_original,
             referencia: pkg.referencia,
-            lat: pkg.lat,
-            lng: pkg.lng,
+            lat: hasCoords ? Number(pkg.lat) : null,
+            lng: hasCoords ? Number(pkg.lng) : null,
+            geoPrecision: pkg.geoPrecision,
+            geoProvider: pkg.geoProvider,
+            geoMatch: pkg.geoMatch,
             alerta_direccion: pkg.alerta_direccion,
             packages: [pkg]
           });
         }
       });
 
-      const groupedStops = Array.from(stopMap.values());
-      appState.stops = optimizeStopsOrder(groupedStops, appState.depot);
+      appState.stops = optimizeStopsOrder(Array.from(stopMap.values()), appState.depot);
+      scheduleDrivingTimeOptimization();
       saveStateToStorage();
       renderApp();
     }
@@ -1444,55 +1625,205 @@ Para cada fila de envío:
     }
 
     function optimizeStopsOrder(stops, startPoint) {
-      if (stops.length <= 2) return stops;
-
       const pending = stops.filter(s => getStopStatus(s) === 'pending');
       const completed = stops.filter(s => getStopStatus(s) !== 'pending');
-
-      if (pending.length <= 1) return [...pending, ...completed];
-
-      const unvisited = [...pending];
+      const located = pending.filter(s => isValidColombiaCoord(s.lat, s.lng));
+      const unlocated = pending.filter(s => !isValidColombiaCoord(s.lat, s.lng));
+      const unvisited = [...located];
       const ordered = [];
-      let currentPos = { lat: startPoint.lat, lng: startPoint.lng };
+      let currentPos = { lat: Number(startPoint.lat), lng: Number(startPoint.lng) };
 
-      while (unvisited.length > 0) {
+      // Vecino más cercano: únicamente paradas con coordenadas verificables.
+      while (unvisited.length) {
         let nearestIdx = 0;
         let minDist = Infinity;
         for (let i = 0; i < unvisited.length; i++) {
-          const d = haversineDistance(currentPos.lat, currentPos.lng, unvisited[i].lat, unvisited[i].lng);
-          if (d < minDist) {
-            minDist = d;
+          const distance = haversineDistance(
+            currentPos.lat, currentPos.lng,
+            Number(unvisited[i].lat), Number(unvisited[i].lng)
+          );
+          if (distance < minDist) {
+            minDist = distance;
             nearestIdx = i;
           }
         }
         const nextStop = unvisited.splice(nearestIdx, 1)[0];
         ordered.push(nextStop);
-        currentPos = { lat: nextStop.lat, lng: nextStop.lng };
+        currentPos = { lat: Number(nextStop.lat), lng: Number(nextStop.lng) };
       }
 
+      // Mejora 2-opt sobre las paradas que sí tienen coordenadas.
       let improved = true;
       while (improved && ordered.length > 3) {
         improved = false;
         for (let i = 0; i < ordered.length - 2; i++) {
           for (let j = i + 2; j < ordered.length; j++) {
-            const prevA = i === 0 ? startPoint : ordered[i - 1];
+            const prev = i === 0 ? startPoint : ordered[i - 1];
             const a = ordered[i];
             const b = ordered[j - 1];
             const c = ordered[j];
-
-            const currentDist = haversineDistance(prevA.lat, prevA.lng, a.lat, a.lng) + haversineDistance(b.lat, b.lng, c.lat, c.lng);
-            const swappedDist = haversineDistance(prevA.lat, prevA.lng, b.lat, b.lng) + haversineDistance(a.lat, a.lng, c.lat, c.lng);
-
+            const currentDist =
+              haversineDistance(prev.lat, prev.lng, a.lat, a.lng) +
+              haversineDistance(b.lat, b.lng, c.lat, c.lng);
+            const swappedDist =
+              haversineDistance(prev.lat, prev.lng, b.lat, b.lng) +
+              haversineDistance(a.lat, a.lng, c.lat, c.lng);
             if (swappedDist + 0.01 < currentDist) {
-              const segment = ordered.slice(i, j).reverse();
-              ordered.splice(i, j - i, ...segment);
+              ordered.splice(i, j - i, ...ordered.slice(i, j).reverse());
               improved = true;
             }
           }
         }
       }
 
-      return [...ordered, ...completed];
+      // Las no geocodificadas permanecen en la lista, pero no entran al mapa/ruta.
+      return [...ordered, ...unlocated, ...completed];
+    }
+
+    // -------------------------------------------------------------------------
+    // OPTIMIZACIÓN POR TIEMPO REAL DE CONDUCCIÓN (OSRM TABLE API)
+    // -------------------------------------------------------------------------
+    // OSRM Table devuelve una matriz NxN de tiempos estimados en segundos.
+    // Se aplica vecino más cercano y luego 2-opt evaluando el tiempo total
+    // del recorrido. La optimización no incluye paradas sin coordenadas ni
+    // entregas que ya estén completadas.
+    async function optimizeStopsOrderByDrivingTime(stops, startPoint) {
+      const pending = stops.filter(s => getStopStatus(s) === 'pending');
+      const completed = stops.filter(s => getStopStatus(s) !== 'pending');
+      const located = pending.filter(s => isValidColombiaCoord(s.lat, s.lng));
+      const unlocated = pending.filter(s => !isValidColombiaCoord(s.lat, s.lng));
+
+      if (located.length <= 1) {
+        return [...located, ...unlocated, ...completed];
+      }
+
+      // El servidor público de demostración tiene límites de uso y tamaño.
+      // Se conserva el orden por proximidad como respaldo para lotes grandes.
+      if (located.length > 49) {
+        console.warn('Más de 49 paradas ubicadas: se usa optimización por proximidad como respaldo.');
+        return optimizeStopsOrder(stops, startPoint);
+      }
+
+      const points = [
+        { lat: Number(startPoint.lat), lng: Number(startPoint.lng) },
+        ...located.map(stop => ({ lat: Number(stop.lat), lng: Number(stop.lng) }))
+      ];
+
+      if (!points.every(point => isValidColombiaCoord(point.lat, point.lng))) {
+        return optimizeStopsOrder(stops, startPoint);
+      }
+
+      const coordinates = points
+        .map(point => `${point.lng},${point.lat}`)
+        .join(';');
+      const url = `https://router.project-osrm.org/table/v1/driving/${coordinates}?annotations=duration`;
+
+      const response = await fetchWithTimeout(url, {}, 25000);
+      if (!response.ok) throw new Error(`OSRM Table HTTP ${response.status}`);
+      const data = await response.json();
+
+      if (data.code !== 'Ok' || !Array.isArray(data.durations) ||
+          data.durations.length !== points.length) {
+        throw new Error(data.message || 'OSRM no devolvió una matriz de tiempos válida.');
+      }
+
+      const matrix = data.durations;
+      const n = located.length; // Índices 1..n en la matriz; 0 es la bodega.
+      const edgeTime = (fromIndex, toIndex) => {
+        const value = matrix[fromIndex]?.[toIndex];
+        return Number.isFinite(value) ? value : Infinity;
+      };
+
+      // Vecino más cercano usando segundos de conducción desde el punto actual.
+      const remaining = new Set(Array.from({ length: n }, (_, i) => i + 1));
+      const order = [];
+      let current = 0;
+
+      while (remaining.size) {
+        let bestIndex = null;
+        let bestTime = Infinity;
+        for (const candidate of remaining) {
+          const time = edgeTime(current, candidate);
+          if (time < bestTime) {
+            bestTime = time;
+            bestIndex = candidate;
+          }
+        }
+
+        // Si OSRM no tiene conexión vial para los candidatos restantes,
+        // los agregamos al final conservando su orden original.
+        if (bestIndex === null || !Number.isFinite(bestTime)) {
+          for (const index of remaining) order.push(index);
+          remaining.clear();
+          break;
+        }
+
+        order.push(bestIndex);
+        remaining.delete(bestIndex);
+        current = bestIndex;
+      }
+
+      // Tiempo total del trayecto abierto: bodega -> entregas (sin regreso).
+      function routeDuration(sequence) {
+        let total = 0;
+        let previous = 0;
+        for (const index of sequence) {
+          const duration = edgeTime(previous, index);
+          if (!Number.isFinite(duration)) return Infinity;
+          total += duration;
+          previous = index;
+        }
+        return total;
+      }
+
+      // 2-opt: invierte segmentos cuando disminuye el tiempo total de viaje.
+      let improved = true;
+      let passes = 0;
+      while (improved && passes < 30 && order.length > 3) {
+        improved = false;
+        passes++;
+        for (let i = 0; i < order.length - 1; i++) {
+          for (let j = i + 1; j < order.length; j++) {
+            const candidate = order.slice();
+            candidate.splice(i, j - i + 1, ...candidate.slice(i, j + 1).reverse());
+            const currentDuration = routeDuration(order);
+            const candidateDuration = routeDuration(candidate);
+            if (candidateDuration + 1 < currentDuration) {
+              order.splice(0, order.length, ...candidate);
+              improved = true;
+            }
+          }
+        }
+      }
+
+      const orderedStops = order.map(index => located[index - 1]);
+      return [...orderedStops, ...unlocated, ...completed];
+    }
+
+    // Ejecuta la optimización en segundo plano y actualiza mapa/lista al terminar.
+    // La lista conserva primero un orden provisional mientras OSRM responde.
+    function scheduleDrivingTimeOptimization({ notify = false } = {}) {
+      const requestId = ++drivingOptimizationRequestId;
+      const snapshotStops = appState.stops.slice();
+      const snapshotDepot = { ...appState.depot };
+
+      if (!snapshotStops.some(stop =>
+        getStopStatus(stop) === 'pending' && isValidColombiaCoord(stop.lat, stop.lng)
+      )) return;
+
+      optimizeStopsOrderByDrivingTime(snapshotStops, snapshotDepot)
+        .then(orderedStops => {
+          if (requestId !== drivingOptimizationRequestId) return;
+          appState.stops = orderedStops;
+          saveStateToStorage();
+          renderApp();
+          if (notify) showToast('Ruta optimizada por tiempos de conducción');
+        })
+        .catch(error => {
+          if (requestId !== drivingOptimizationRequestId) return;
+          console.warn('No fue posible optimizar por tiempos OSRM:', error);
+          if (notify) showToast('OSRM no respondió; se conserva el orden provisional por proximidad');
+        });
     }
 
     // =========================================================================
@@ -1520,6 +1851,7 @@ Para cada fila de envío:
 
       if (reoptimize && appState.stops.length > 0) {
         appState.stops = optimizeStopsOrder(appState.stops, appState.depot);
+        scheduleDrivingTimeOptimization();
       }
 
       saveStateToStorage();
@@ -1544,7 +1876,6 @@ Para cada fila de envío:
 
       updateGpsBadgeStatus('LOCALIZANDO...', false);
 
-      // 1. Lectura inmediata al entrar al mapa: centra y reordena la ruta desde el punto actual
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           applyDriverCoordinates(pos.coords.latitude, pos.coords.longitude, {
@@ -1561,7 +1892,6 @@ Para cada fila de envío:
         { enableHighAccuracy: true, timeout: 8000, maximumAge: 5000 }
       );
 
-      // 2. Seguimiento continuo mientras el repartidor se desplaza con el mapa abierto
       if (driverWatchId !== null) {
         navigator.geolocation.clearWatch(driverWatchId);
       }
@@ -1574,7 +1904,6 @@ Para cada fila de envío:
             pos.coords.latitude,
             pos.coords.longitude
           );
-          // Solo actualizar si se desplazó más de 12 metros para evitar saltos por ruido GPS
           if (!appState.depot.isLiveGps || movedKm > 0.012) {
             applyDriverCoordinates(pos.coords.latitude, pos.coords.longitude, {
               reoptimize: false,
@@ -1637,6 +1966,7 @@ Para cada fila de envío:
           },
           () => {
             appState.stops = optimizeStopsOrder(appState.stops, appState.depot);
+            scheduleDrivingTimeOptimization();
             saveStateToStorage();
             renderApp();
             showToast('Ruta optimizada por proximidad');
@@ -1645,268 +1975,11 @@ Para cada fila de envío:
         );
       } else {
         appState.stops = optimizeStopsOrder(appState.stops, appState.depot);
+        scheduleDrivingTimeOptimization();
         saveStateToStorage();
         renderApp();
         showToast('Ruta optimizada');
       }
-    }
-
-    // =========================================================================
-    // DATOS DE PRUEBA REALES (NEIVA - ZONA URBANA)
-    // =========================================================================
-    function loadSampleManifest() {
-      const neivaRealPackages = [
-        {
-          guia: "2301285234",
-          destinatario: "LILI YOI YAHAD HUI NEIVA / MANDDE S.A.S",
-          telefono: "3174409127",
-          direccion_original: "cra 33 av max duque cc oasis",
-          direccion_normalizada: "Carrera 33 Avenida Max Duque, C.C. Oasis, Neiva",
-          referencia: "Centro Comercial Oasis",
-          tipo_servicio: "IND",
-          valor_cobro: 0,
-          lat: 2.9178,
-          lng: -75.2764,
-          alerta_direccion: false
-        },
-        {
-          guia: "9193682107",
-          destinatario: "JHON FREDY TOVAR / FERNEY TRIVIÑO",
-          telefono: "3112294778",
-          direccion_original: "kr 5 sur # 26 - 212 taller nissan zona industrial",
-          direccion_normalizada: "Carrera 5 Sur # 26-212, Neiva",
-          referencia: "Taller Nissan - Zona Industrial",
-          tipo_servicio: "COD",
-          valor_cobro: 22200,
-          lat: 2.9052,
-          lng: -75.2865,
-          alerta_direccion: false
-        },
-        {
-          guia: "2279929017",
-          destinatario: "MONICA FERNANDA COLLO / AQUARELLA",
-          telefono: "3176713495",
-          direccion_original: "transversal 36 sur #36 203 torre 3 apartamento 203- barrio bosques de",
-          direccion_normalizada: "Transversal 36 Sur # 36-203, Neiva",
-          referencia: "Torre 3 Apto 203 - Barrio Bosques de San Luis",
-          tipo_servicio: "IND",
-          valor_cobro: 0,
-          lat: 2.8995,
-          lng: -75.2791,
-          alerta_direccion: false
-        },
-        {
-          guia: "2190695547",
-          destinatario: "ORF S.A BIC / WURTH COLOMBIA S.A.S",
-          telefono: "3165274217",
-          direccion_original: "km 3 via al sur. cerca al establecimiento que antiguamente se",
-          direccion_normalizada: "Km 3 Vía al Sur, Zona Industrial, Neiva",
-          referencia: "Cerca a antiguo establecimiento sobre vía al sur",
-          tipo_servicio: "IND",
-          valor_cobro: 0,
-          lat: 2.8930,
-          lng: -75.2898,
-          alerta_direccion: true
-        },
-        {
-          guia: "2277988511",
-          destinatario: "FABIO CASANOVA LOSADA / STEAK AND BEER S.A.S.",
-          telefono: "3208615101",
-          direccion_original: "cra 5 # 36 30 sur conjunto goya torre 23 apt 504",
-          direccion_normalizada: "Carrera 5 # 36-30 Sur, Neiva",
-          referencia: "Conjunto Goya, Torre 23 Apto 504",
-          tipo_servicio: "REC",
-          valor_cobro: 0,
-          lat: 2.8988,
-          lng: -75.2845,
-          alerta_direccion: false
-        },
-        {
-          guia: "2294592427",
-          destinatario: "CAROLINA MEDINA VARGAS / MARROQUINERA S.A.S",
-          telefono: "3133742611",
-          direccion_original: "calle 21sur # 22 - 63 - bloque 8 apto 103",
-          direccion_normalizada: "Calle 21 Sur # 22-63, Neiva",
-          referencia: "Bloque 8 Apto 103",
-          tipo_servicio: "IND",
-          valor_cobro: 0,
-          lat: 2.9082,
-          lng: -75.2748,
-          alerta_direccion: false
-        },
-        {
-          guia: "9193872726",
-          destinatario: "DANIELA HERNANDEZ EMPRES / ALPHAFLEX SAS",
-          telefono: "3104882800",
-          direccion_original: "vi surabastos bloque c bg 101 zona industrial entr",
-          direccion_normalizada: "Surabastos Bloque C Bodega 101, Zona Industrial, Neiva",
-          referencia: "Central de Abastos Surabastos (4 Piezas)",
-          tipo_servicio: "COD",
-          valor_cobro: 196000,
-          lat: 2.8965,
-          lng: -75.2882,
-          alerta_direccion: false
-        },
-        {
-          guia: "2292316872",
-          destinatario: "Valentina Plata / COMPAMA DE INVERSIONES TE",
-          telefono: "3142172377",
-          direccion_original: "calle 21 s 30-88 conjunto aquaviva apartamento 1502",
-          direccion_normalizada: "Calle 21 Sur # 30-88, Neiva",
-          referencia: "Conjunto Aquaviva Apto 1502",
-          tipo_servicio: "IND",
-          valor_cobro: 0,
-          lat: 2.9075,
-          lng: -75.2712,
-          alerta_direccion: false
-        },
-        {
-          guia: "9193089143",
-          destinatario: "CLAUDIA MARCELA MANTILLA / MARTHA CENELIA REINA",
-          telefono: "3102329029",
-          direccion_original: "cl 17 sur # 21a - 30 br timanco etapa 1",
-          direccion_normalizada: "Calle 17 Sur # 21A-30, Neiva",
-          referencia: "Barrio Timanco Etapa 1",
-          tipo_servicio: "COD",
-          valor_cobro: 31400,
-          lat: 2.9108,
-          lng: -75.2760,
-          alerta_direccion: false
-        },
-        {
-          guia: "9194209318",
-          destinatario: "DISTRIVISION LTDA EMILIANO / JESUS CONTRERAS",
-          telefono: "3138372240",
-          direccion_original: "calle 26 sur # 6 -74 zona industrial",
-          direccion_normalizada: "Calle 26 Sur # 6-74, Neiva",
-          referencia: "Zona Industrial",
-          tipo_servicio: "COD",
-          valor_cobro: 19500,
-          lat: 2.9048,
-          lng: -75.2855,
-          alerta_direccion: false
-        },
-        {
-          guia: "2188353683",
-          destinatario: "CESAR AUGUSTO SERRANO PAS / AMAZON.COM INC.",
-          telefono: "3165247414",
-          direccion_original: "carrera 30 #26-51 sur casa 46 conjunto arezzo",
-          direccion_normalizada: "Carrera 30 # 26-51 Sur, Neiva",
-          referencia: "Conjunto Arezzo Casa 46",
-          tipo_servicio: "IND",
-          valor_cobro: 0,
-          lat: 2.9042,
-          lng: -75.2725,
-          alerta_direccion: false
-        },
-        {
-          guia: "2262291038",
-          destinatario: "COMERCIALIZADORA FARMACE / COMFENALCO QUINDIO",
-          telefono: "3207252901",
-          direccion_original: "calle 31 sur #15-81 zona industrial",
-          direccion_normalizada: "Calle 31 Sur # 15-81, Neiva",
-          referencia: "Zona Industrial",
-          tipo_servicio: "IND",
-          valor_cobro: 0,
-          lat: 2.9015,
-          lng: -75.2818,
-          alerta_direccion: false
-        },
-        {
-          guia: "9194232633",
-          destinatario: "MARIA ANTONIA CALDERON / MIGUEL ANGEL GOMEZ HOYOS",
-          telefono: "3177423530",
-          direccion_original: "kr 31 # 23 a - 78 puertas del sol",
-          direccion_normalizada: "Carrera 31 # 23A-78, Neiva",
-          referencia: "Barrio Puertas del Sol",
-          tipo_servicio: "IND",
-          valor_cobro: 0,
-          lat: 2.9061,
-          lng: -75.2719,
-          alerta_direccion: false
-        },
-        {
-          guia: "2145727058",
-          destinatario: "Fredy Emiliano Vivas / PANAMERICANA LIBRERIA Y P",
-          telefono: "3188321708",
-          direccion_original: "calle 21 sur # 6a - 79 zona industrial de sur",
-          direccion_normalizada: "Calle 21 Sur # 6A-79, Neiva",
-          referencia: "Zona Industrial del Sur",
-          tipo_servicio: "IND",
-          valor_cobro: 0,
-          lat: 2.9089,
-          lng: -75.2852,
-          alerta_direccion: false
-        },
-        {
-          guia: "2188358370",
-          destinatario: "Alexandra Arredondo Ramirez / AMAZON.COM INC.",
-          telefono: "3165247414",
-          direccion_original: "carrera 15 # 23a - 41 sur multice 3 ap. 901",
-          direccion_normalizada: "Carrera 15 # 23A-41 Sur, Neiva",
-          referencia: "Multicentro 3 Apto 901",
-          tipo_servicio: "IND",
-          valor_cobro: 0,
-          lat: 2.9068,
-          lng: -75.2804,
-          alerta_direccion: false
-        },
-        {
-          guia: "2290938840",
-          destinatario: "YULI PAOLA TRUJILLO / MARROQUINERA S.A.S",
-          telefono: "3502775289",
-          direccion_original: "carrera 11 sur # 10 - 66 - apto 401 - barrio bloque 4",
-          direccion_normalizada: "Carrera 11 Sur # 10-66, Neiva",
-          referencia: "Apto 401 - Barrio Bloque 4",
-          tipo_servicio: "IND",
-          valor_cobro: 0,
-          lat: 2.9152,
-          lng: -75.2825,
-          alerta_direccion: false
-        },
-        {
-          guia: "2293857598",
-          destinatario: "Angela Perdomo / CONTINENTE S.A.S.",
-          telefono: "3158473787",
-          direccion_original: "calle 22 a sur # 32-56 torre 1 apto 103 encenillo neiva huila",
-          direccion_normalizada: "Calle 22A Sur # 32-56, Neiva",
-          referencia: "Conjunto Encenillo Torre 1 Apto 103",
-          tipo_servicio: "IND",
-          valor_cobro: 0,
-          lat: 2.9065,
-          lng: -75.2703,
-          alerta_direccion: false
-        },
-        {
-          guia: "2294592420",
-          destinatario: "ALEJANDRA VELEZ / MARROQUINERA S.A.S",
-          telefono: "3188199005",
-          direccion_original: "calle 31 sur # 29 - 30 - torre 2 apto 506 - barrio sur",
-          direccion_normalizada: "Calle 31 Sur # 29-30, Neiva",
-          referencia: "Torre 2 Apto 506 - Barrio Sur",
-          tipo_servicio: "IND",
-          valor_cobro: 0,
-          lat: 2.9012,
-          lng: -75.2735,
-          alerta_direccion: false
-        },
-        {
-          guia: "2301285410",
-          destinatario: "LILI YOI YAHAD HUI NEIVA / MANDDE S.A.S",
-          telefono: "3174409127",
-          direccion_original: "cra 33 av max duque cc oasis",
-          direccion_normalizada: "Carrera 33 Avenida Max Duque, C.C. Oasis, Neiva",
-          referencia: "Centro Comercial Oasis (Segundo paquete)",
-          tipo_servicio: "IND",
-          valor_cobro: 0,
-          lat: 2.9178,
-          lng: -75.2764,
-          alerta_direccion: false
-        }
-      ];
-
-      ingestPackagesIntoRoute(neivaRealPackages, false);
-      showToast('19 envíos cargados • 18 paradas optimizadas');
     }
 
     // =========================================================================
@@ -2015,7 +2088,6 @@ Para cada fila de envío:
         tabMap.className = 'flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-brand-400 bg-brand-500/15 transition';
         tabList.className = 'flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white transition';
         renderApp();
-        // Al entrar al mapa, activar ubicación actual del repartidor automáticamente
         startLiveDriverTracking();
       }
     }
@@ -2030,6 +2102,143 @@ Para cada fila de envío:
         activeBtn.className = 'filter-chip active px-4 py-1.5 rounded-xl text-xs font-extrabold bg-brand-500 text-white whitespace-nowrap shadow-[0_4px_14px_rgba(0,184,98,0.4)] border border-emerald-300/30 transition';
       }
       renderStopsList();
+      refreshIcons();
+    }
+
+    function getGoogleMapsUrl(stop) {
+      if (!isValidColombiaCoord(stop?.lat, stop?.lng)) return null;
+      return `https://www.google.com/maps/dir/?api=1&destination=${Number(stop.lat)},${Number(stop.lng)}`;
+    }
+
+    // Construye enlaces de Google Maps respetando el orden optimizado por OSRM.
+    // Se usan como máximo 3 puntos intermedios por tramo para mantener
+    // compatibilidad con la aplicación móvil de Google Maps.
+    function buildGoogleMapsRouteSegments() {
+      const locatedStops = appState.stops.filter(stop =>
+        isValidColombiaCoord(stop.lat, stop.lng)
+      );
+      if (!locatedStops.length) return [];
+
+      const segments = [];
+      const stopsPerSegment = 4; // origen + 3 waypoints + destino
+
+      for (let start = 0; start < locatedStops.length; start += stopsPerSegment) {
+        const segmentStops = locatedStops.slice(start, start + stopsPerSegment);
+        const originStop = start === 0 ? appState.depot : locatedStops[start - 1];
+        const destinationStop = segmentStops[segmentStops.length - 1];
+        const waypointStops = segmentStops.slice(0, -1);
+
+        const origin = `${Number(originStop.lat)},${Number(originStop.lng)}`;
+        const destination = `${Number(destinationStop.lat)},${Number(destinationStop.lng)}`;
+        const params = new URLSearchParams({
+          api: '1',
+          origin,
+          destination,
+          travelmode: 'driving'
+        });
+
+        if (waypointStops.length) {
+          params.set('waypoints', waypointStops
+            .map(stop => `${Number(stop.lat)},${Number(stop.lng)}`)
+            .join('|'));
+        }
+
+        const firstStopNumber = start + 1;
+        const lastStopNumber = start + segmentStops.length;
+        segments.push({
+          url: `https://www.google.com/maps/dir/?${params.toString()}`,
+          title: `Tramo ${segments.length + 1}`,
+          description: `Paradas ${firstStopNumber} a ${lastStopNumber}`,
+          originLabel: start === 0 ? (appState.depot.label || 'Bodega') : 'Parada anterior',
+          destinationLabel: destinationStop.direccion_normalizada || `Parada ${lastStopNumber}`
+        });
+      }
+
+      return segments;
+    }
+
+    function openFullRouteInGoogleMaps() {
+      if (!isValidColombiaCoord(appState.depot.lat, appState.depot.lng)) {
+        showToast('La ubicación de salida no tiene coordenadas válidas');
+        return;
+      }
+
+      const segments = buildGoogleMapsRouteSegments();
+      if (!segments.length) {
+        showToast('No hay entregas geolocalizadas para crear la ruta');
+        return;
+      }
+
+      // El modal permite abrir cada tramo manualmente, evitando que el
+      // navegador bloquee varias pestañas emergentes en recorridos largos.
+      const existing = document.getElementById('google-maps-route-modal');
+      if (existing) existing.remove();
+
+      const overlay = document.createElement('div');
+      overlay.id = 'google-maps-route-modal';
+      overlay.className = 'fixed inset-0 z-[100] bg-black/85 backdrop-blur-md flex items-center justify-center p-3';
+
+      const panel = document.createElement('div');
+      panel.className = 'surface-elevated w-full max-w-md rounded-3xl p-5 max-h-[85vh] overflow-y-auto';
+
+      const header = document.createElement('div');
+      header.className = 'flex items-center justify-between gap-3 pb-3 border-b border-white/[0.08]';
+      const heading = document.createElement('div');
+      heading.innerHTML = '<h3 class="text-base font-extrabold text-white">Ruta en Google Maps</h3><p class="text-xs text-slate-400 mt-1">Se conserva el orden optimizado por tiempos de conducción</p>';
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'btn-secondary-3d p-2 rounded-xl text-slate-300';
+      close.innerHTML = '<i data-lucide="x" class="w-4 h-4"></i>';
+      close.addEventListener('click', () => overlay.remove());
+      header.append(heading, close);
+
+      const note = document.createElement('p');
+      note.className = 'text-[11px] text-slate-400 leading-relaxed mt-3 mb-3';
+      note.textContent = segments.length > 1
+        ? `El recorrido tiene ${segments.length} tramos para respetar el límite de puntos intermedios de Google Maps en móviles. Abre los tramos en orden.`
+        : 'Se abrirá el recorrido desde la bodega pasando por las entregas en el orden optimizado.';
+
+      const list = document.createElement('div');
+      list.className = 'space-y-2';
+      segments.forEach((segment, index) => {
+        const link = document.createElement('a');
+        link.href = segment.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.className = 'btn-secondary-3d flex items-center justify-between gap-3 p-3 rounded-xl text-white';
+
+        const textWrap = document.createElement('span');
+        textWrap.className = 'min-w-0';
+        const title = document.createElement('span');
+        title.className = 'block text-xs font-extrabold text-emerald-300';
+        title.textContent = `${segment.title} · ${segment.description}`;
+        const subtitle = document.createElement('span');
+        subtitle.className = 'block text-[10px] text-slate-400 mt-1 truncate';
+        subtitle.textContent = `Destino: ${segment.destinationLabel}`;
+        textWrap.append(title, subtitle);
+
+        const icon = document.createElement('i');
+        icon.setAttribute('data-lucide', 'external-link');
+        icon.className = 'w-4 h-4 shrink-0 text-emerald-300';
+        link.append(textWrap, icon);
+        list.appendChild(link);
+      });
+
+      const footer = document.createElement('div');
+      footer.className = 'mt-4 flex justify-end';
+      const closeFooter = document.createElement('button');
+      closeFooter.type = 'button';
+      closeFooter.className = 'btn-primary-3d text-white font-bold text-xs px-4 py-2.5 rounded-xl';
+      closeFooter.textContent = 'Cerrar';
+      closeFooter.addEventListener('click', () => overlay.remove());
+      footer.appendChild(closeFooter);
+
+      panel.append(header, note, list, footer);
+      overlay.appendChild(panel);
+      overlay.addEventListener('click', event => {
+        if (event.target === overlay) overlay.remove();
+      });
+      document.body.appendChild(overlay);
       refreshIcons();
     }
 
@@ -2082,7 +2291,7 @@ Para cada fila de envío:
           ? 'bg-gradient-to-br from-amber-300 to-amber-500 text-obsidian-950 shadow-[0_4px_14px_rgba(245,158,11,0.45)]'
           : 'bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-[0_4px_14px_rgba(0,184,98,0.4)]';
 
-        const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${stop.lat},${stop.lng}`;
+        const mapsUrl = getGoogleMapsUrl(stop);
         const waMsg = encodeURIComponent(`Hola ${primaryPkg.destinatario}, te saludamos de logística. Tu encomienda (Guía ${primaryPkg.guia}) va en ruta hacia ${stop.direccion_normalizada}.`);
         const waUrl = phone ? `https://wa.me/57${phone}?text=${waMsg}` : '#';
 
@@ -2141,10 +2350,17 @@ Para cada fila de envío:
           ${isIssue ? `<div class="mt-2.5 text-[11px] font-bold text-rose-200 bg-rose-950/70 border border-rose-500/35 rounded-xl px-3 py-2">Causal Novedad: ${primaryPkg.issueReason || 'No entregado'}</div>` : ''}
 
           <div class="waybill-divider mt-3.5 pt-3 grid grid-cols-4 gap-2">
-            <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-secondary-3d flex flex-col sm:flex-row items-center justify-center gap-1 text-sky-300 py-2.5 px-2 rounded-xl text-[11px] font-bold">
-              <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
-              <span>Navegar</span>
-            </a>
+            ${mapsUrl ? `
+              <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-secondary-3d flex flex-col sm:flex-row items-center justify-center gap-1 text-sky-300 py-2.5 px-2 rounded-xl text-[11px] font-bold">
+                <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+                <span>Navegar</span>
+              </a>
+            ` : `
+              <button onclick="openEditModal('${stop.id}')" class="btn-secondary-3d flex flex-col sm:flex-row items-center justify-center gap-1 text-rose-300 py-2.5 px-2 rounded-xl text-[11px] font-bold">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                <span>Validar</span>
+              </button>
+            `}
 
             ${phone ? `
               <a href="tel:+57${phone}" class="btn-secondary-3d flex flex-col sm:flex-row items-center justify-center gap-1 text-slate-200 py-2.5 px-2 rounded-xl text-[11px] font-bold">
@@ -2199,7 +2415,8 @@ Para cada fila de envío:
       if (!mapEl) return;
 
       if (!mapInstance) {
-        mapInstance = L.map('map-canvas', { zoomControl: true }).setView([appState.depot.lat, appState.depot.lng], 14);
+        mapInstance = L.map('map-canvas', { zoomControl: true })
+          .setView([appState.depot.lat, appState.depot.lng], 14);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: '&copy; OpenStreetMap contributors',
           className: 'osm-dark-tiles',
@@ -2215,8 +2432,7 @@ Para cada fila de envío:
         mapRouteLine = null;
       }
 
-      const routeCoords = [[appState.depot.lat, appState.depot.lng]];
-
+      const routeCoords = [[Number(appState.depot.lat), Number(appState.depot.lng)]];
       const startIcon = L.divIcon({
         className: '',
         html: `
@@ -2234,16 +2450,22 @@ Para cada fila de envío:
         iconAnchor: [20, 20]
       });
 
-      driverMarker = L.marker([appState.depot.lat, appState.depot.lng], { icon: startIcon, zIndexOffset: 1000 })
-        .bindPopup(`<strong>🚚 ${appState.depot.label}</strong><br><span style="font-size:11px;color:#94a3b8;">${appState.depot.lat.toFixed(5)}, ${appState.depot.lng.toFixed(5)}</span>`)
+      driverMarker = L.marker([appState.depot.lat, appState.depot.lng], {
+        icon: startIcon,
+        zIndexOffset: 1000
+      })
+        .bindPopup(`<strong>🚚 ${appState.depot.label}</strong><br><span style="font-size:11px;color:#94a3b8;">${Number(appState.depot.lat).toFixed(5)}, ${Number(appState.depot.lng).toFixed(5)}</span>`)
         .addTo(mapMarkersLayer);
 
-      appState.stops.forEach((stop, index) => {
-        const num = index + 1;
+      let routeNumber = 0;
+      appState.stops.forEach(stop => {
+        // No dibujar ni enrutar entregas que aún no tienen coordenadas válidas.
+        if (!isValidColombiaCoord(stop.lat, stop.lng)) return;
+        routeNumber++;
+        routeCoords.push([Number(stop.lat), Number(stop.lng)]);
+
         const status = getStopStatus(stop);
         const cod = getStopTotalCOD(stop);
-        routeCoords.push([stop.lat, stop.lng]);
-
         let pinClass = 'pin-normal';
         if (status === 'delivered') pinClass = 'pin-done';
         else if (status === 'issue') pinClass = 'pin-issue';
@@ -2251,16 +2473,17 @@ Para cada fila de envío:
 
         const icon = L.divIcon({
           className: '',
-          html: `<div class="custom-pin ${pinClass}" style="width:33px;height:33px;">${status === 'delivered' ? '✓' : num}</div>`,
+          html: `<div class="custom-pin ${pinClass}" style="width:33px;height:33px;">${status === 'delivered' ? '✓' : routeNumber}</div>`,
           iconSize: [33, 33],
           iconAnchor: [16, 16]
         });
 
+        const popupMapsUrl = getGoogleMapsUrl(stop);
         const popupHtml = `
           <div style="min-width:215px;font-family:'Plus Jakarta Sans',sans-serif;">
-            <div style="font-weight:800;font-size:13px;margin-bottom:4px;">Parada #${num} • ${stop.direccion_normalizada}</div>
+            <div style="font-weight:800;font-size:13px;margin-bottom:4px;">Parada #${routeNumber} • ${stop.direccion_normalizada}</div>
             <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">${stop.packages.length} envío(s) ${cod > 0 ? `• <strong style="color:#fbbf24;">Cobrar ${formatCOP(cod)}</strong>` : ''}</div>
-            <a href="https://www.google.com/maps/dir/?api=1&destination=${stop.lat},${stop.lng}" target="_blank" style="display:inline-block;background:linear-gradient(180deg,#00c96b,#009951);color:#fff;font-weight:800;font-size:11px;padding:6px 12px;border-radius:10px;text-decoration:none;">Iniciar Ruta en Maps</a>
+            ${popupMapsUrl ? `<a href="${popupMapsUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:linear-gradient(180deg,#00c96b,#009951);color:#fff;font-weight:800;font-size:11px;padding:6px 12px;border-radius:10px;text-decoration:none;">Iniciar Ruta en Maps</a>` : `<span style="font-size:11px;color:#fda4af;">Dirección pendiente de validación</span>`}
           </div>
         `;
 
@@ -2269,25 +2492,68 @@ Para cada fila de envío:
           .addTo(mapMarkersLayer);
       });
 
-      if (routeCoords.length > 1) {
-        mapRouteLine = L.polyline(routeCoords, {
-          color: '#00c96b',
-          weight: 4,
-          opacity: 0.85,
-          dashArray: '10, 8'
-        }).addTo(mapInstance);
+      // OSRM devuelve geometría vial real siguiendo calles y carreteras.
+      // Si el servicio no responde, no se dibuja una falsa ruta recta.
+      drawRoadRoute(routeCoords);
+
+      if (autoFit) fitMapBounds();
+    }
+
+    async function drawRoadRoute(routeCoords) {
+      const requestId = ++routeRequestId;
+      if (mapRouteLine) {
+        mapInstance.removeLayer(mapRouteLine);
+        mapRouteLine = null;
+      }
+      if (!Array.isArray(routeCoords) || routeCoords.length < 2) return;
+
+      // El servidor público de demostración de OSRM no ofrece SLA.
+      // Se limita la cantidad de puntos por solicitud para evitar URLs excesivas.
+      if (routeCoords.length > 80) {
+        console.warn('La ruta supera 80 puntos; divide el recorrido en varios tramos o usa un servidor OSRM propio.');
+        showToast('Demasiadas paradas para calcular una sola ruta vial');
+        return;
       }
 
-      if (autoFit) {
-        fitMapBounds();
+      const coordinates = routeCoords
+        .map(([lat, lng]) => `${Number(lng)},${Number(lat)}`)
+        .join(';');
+      const url = `https://router.project-osrm.org/route/v1/driving/${coordinates}?overview=full&geometries=geojson&steps=false`;
+
+      try {
+        const response = await fetchWithTimeout(url, {}, 20000);
+        if (!response.ok) throw new Error(`OSRM HTTP ${response.status}`);
+        const data = await response.json();
+        if (requestId !== routeRequestId) return;
+        if (data.code !== 'Ok' || !data.routes?.[0]?.geometry?.coordinates?.length) {
+          throw new Error(data.message || 'OSRM no encontró una ruta vial.');
+        }
+
+        mapRouteLine = L.geoJSON(data.routes[0].geometry, {
+          style: {
+            color: '#00c96b',
+            weight: 5,
+            opacity: 0.9
+          }
+        }).addTo(mapInstance);
+      } catch (error) {
+        if (requestId !== routeRequestId) return;
+        console.warn('No fue posible calcular la ruta vial con OSRM:', error);
+        showToast('No se pudo calcular la ruta vial. Revisa tu conexión e inténtalo de nuevo.');
       }
     }
 
     function fitMapBounds() {
       if (!mapInstance) return;
-      const bounds = L.latLngBounds([[appState.depot.lat, appState.depot.lng]]);
-      appState.stops.forEach(s => bounds.extend([s.lat, s.lng]));
-      if (appState.stops.length > 0) {
+      const validStops = appState.stops.filter(stop =>
+        isValidColombiaCoord(stop.lat, stop.lng)
+      );
+      const points = [
+        [Number(appState.depot.lat), Number(appState.depot.lng)],
+        ...validStops.map(stop => [Number(stop.lat), Number(stop.lng)])
+      ];
+      const bounds = L.latLngBounds(points);
+      if (validStops.length > 0) {
         mapInstance.fitBounds(bounds, { padding: [36, 36] });
       } else {
         mapInstance.setView([appState.depot.lat, appState.depot.lng], 15);
@@ -2314,7 +2580,7 @@ Para cada fila de envío:
 
       if (newStatus === 'delivered') {
         const cod = getStopTotalCOD(stop);
-        showToast(cod > 0 ? `Entrega confirmada • +${formatCOP(cod)} en caja` : 'Entrega confirmada en manifiesto');
+        showToast(cod > 0 ? `Entrega confirmada • +${formatCOP(cod)} en caja` : 'Entrega confirmada en planilla');
       } else {
         showToast('Parada devuelta a pendientes');
       }
@@ -2337,28 +2603,67 @@ Para cada fila de envío:
       document.getElementById('modal-edit-address').classList.add('hidden');
     }
 
+    async function regeocodeEditedAddress() {
+      const cleanAddr = document.getElementById('edit-clean-address').value.trim();
+      const sector = document.getElementById('edit-reference').value.trim();
+      const city = document.getElementById('city-context').value.trim() || 'Neiva, Huila, Colombia';
+      if (!cleanAddr && !sector) {
+        showToast('Escribe una dirección o sector primero');
+        return;
+      }
+      showToast('Buscando coordenadas en ArcGIS / OSM...');
+      const geo = await geocodeAddressReal(cleanAddr, sector, city);
+      if (geo) {
+        document.getElementById('edit-lat').value = geo.lat;
+        document.getElementById('edit-lng').value = geo.lng;
+        showToast(`Coordenadas encontradas (${geo.precision})`);
+      } else {
+        showToast('No encontrado; ajusta manualmente las coordenadas');
+      }
+    }
+
     function saveEditedAddress() {
       const stopId = document.getElementById('edit-stop-id').value;
       const stop = appState.stops.find(s => s.id === stopId);
       if (!stop) return;
 
-      stop.direccion_normalizada = document.getElementById('edit-clean-address').value.trim() || stop.direccion_normalizada;
-      stop.referencia = document.getElementById('edit-reference').value.trim();
-      const newLat = parseFloat(document.getElementById('edit-lat').value);
-      const newLng = parseFloat(document.getElementById('edit-lng').value);
-      if (!isNaN(newLat)) stop.lat = newLat;
-      if (!isNaN(newLng)) stop.lng = newLng;
+      const address = document.getElementById('edit-clean-address').value.trim();
+      const reference = document.getElementById('edit-reference').value.trim();
+      const newLat = Number(document.getElementById('edit-lat').value);
+      const newLng = Number(document.getElementById('edit-lng').value);
+
+      if (!address) {
+        showToast('Debes ingresar una dirección');
+        return;
+      }
+      if (!isValidColombiaCoord(newLat, newLng)) {
+        showToast('Las coordenadas no son válidas para Colombia');
+        return;
+      }
+
+      stop.direccion_normalizada = address;
+      stop.referencia = reference;
+      stop.lat = newLat;
+      stop.lng = newLng;
+      stop.geoPrecision = 'manual';
+      stop.geoProvider = 'Manual';
       stop.alerta_direccion = false;
-      stop.packages.forEach(p => {
-        p.direccion_normalizada = stop.direccion_normalizada;
-        p.alerta_direccion = false;
+
+      stop.packages.forEach(pkg => {
+        pkg.direccion_normalizada = address;
+        pkg.lat = newLat;
+        pkg.lng = newLng;
+        pkg.geoPrecision = 'manual';
+        pkg.geoProvider = 'Manual';
+        pkg.alerta_direccion = false;
       });
 
       appState.stops = optimizeStopsOrder(appState.stops, appState.depot);
+      scheduleDrivingTimeOptimization();
       saveStateToStorage();
       closeEditModal();
       renderApp();
-      showToast('Coordenadas actualizadas y ruta recalculada');
+      showToast('Coordenadas guardadas correctamente');
     }
 
     function openIssueModal(stopId) {
@@ -2388,9 +2693,9 @@ Para cada fila de envío:
     }
 
     // =========================================================================
-    // MODALES: ESCÁNER, CIERRE DE CAJA Y AJUSTES DE API KEY
+    // MODALES: ESCÁNER/GALERÍA, CIERRE DE CAJA Y AJUSTES DE API KEY
     // =========================================================================
-    function openScannerModal() {
+    function openScannerModal(sourceMode = null) {
       const apiKey = getStoredApiKey();
       const warnBox = document.getElementById('scanner-apikey-warning');
       const errorBox = document.getElementById('ai-error-box');
@@ -2405,6 +2710,12 @@ Para cada fila de envío:
 
       document.getElementById('modal-scanner').classList.remove('hidden');
       refreshIcons();
+
+      if (sourceMode === 'camera') {
+        setTimeout(() => triggerCameraInput(), 150);
+      } else if (sourceMode === 'gallery') {
+        setTimeout(() => triggerGalleryInput(), 150);
+      }
     }
 
     function closeScannerModal() {
@@ -2452,7 +2763,7 @@ Para cada fila de envío:
       const val = (document.getElementById('settings-apikey-input').value || '').trim();
       const label = document.getElementById('settings-key-validation');
       if (!val) {
-        label.textContent = 'Almacenamiento cifrado local en el navegador. No se envía a terceros.';
+        label.textContent = 'Almacenamiento local en el navegador. No se envía a terceros.';
         label.className = 'mt-2 text-xs font-medium text-slate-400';
       } else if (val.startsWith('AQ.') && val.length >= 25) {
         label.textContent = '✓ Clave de autorización de Google AI Studio (AQ.) lista.';
@@ -2538,7 +2849,7 @@ Para cada fila de envío:
       const collectedCash = delivered.reduce((acc, p) => acc + (Number(p.valor_cobro) || 0), 0);
 
       document.getElementById('summary-cash-big').textContent = formatCOP(collectedCash);
-      document.getElementById('summary-cash-sub').textContent = `De ${formatCOP(expectedCash)} esperados en manifiesto`;
+      document.getElementById('summary-cash-sub').textContent = `De ${formatCOP(expectedCash)} esperados en planilla`;
       document.getElementById('sum-delivered').textContent = delivered.length;
       document.getElementById('sum-issues').textContent = issues.length;
       document.getElementById('sum-pending').textContent = pending.length;
@@ -2594,6 +2905,52 @@ Para cada fila de envío:
       document.execCommand('copy');
       document.body.removeChild(textarea);
       showToast('Reporte copiado para WhatsApp');
+    }
+
+    async function revalidateSavedStops() {
+      if (!confirm('Se volverán a buscar las coordenadas de todas las paradas guardadas. ¿Deseas continuar?')) return;
+
+      const city = document.getElementById('city-context').value.trim() || 'Neiva, Huila, Colombia';
+      let corrected = 0;
+      let notFound = 0;
+
+      for (const stop of appState.stops) {
+        const geo = await geocodeAddressReal(stop.direccion_normalizada, stop.referencia, city);
+        if (geo) {
+          stop.lat = Number(geo.lat);
+          stop.lng = Number(geo.lng);
+          stop.geoPrecision = geo.precision;
+          stop.geoProvider = geo.provider;
+          stop.geoMatch = geo.matchedAddr;
+          stop.alerta_direccion = geo.precision === 'referencia';
+          stop.packages.forEach(pkg => {
+            pkg.lat = stop.lat;
+            pkg.lng = stop.lng;
+            pkg.geoPrecision = geo.precision;
+            pkg.geoProvider = geo.provider;
+            pkg.alerta_direccion = stop.alerta_direccion;
+          });
+          corrected++;
+        } else {
+          stop.lat = null;
+          stop.lng = null;
+          stop.geoPrecision = 'ninguna';
+          stop.alerta_direccion = true;
+          stop.packages.forEach(pkg => {
+            pkg.lat = null;
+            pkg.lng = null;
+            pkg.geoPrecision = 'ninguna';
+            pkg.alerta_direccion = true;
+          });
+          notFound++;
+        }
+      }
+
+      appState.stops = optimizeStopsOrder(appState.stops, appState.depot);
+      scheduleDrivingTimeOptimization();
+      saveStateToStorage();
+      renderApp();
+      alert(`Revalidación terminada.\nUbicaciones encontradas: ${corrected}\nDirecciones pendientes: ${notFound}`);
     }
 
     function clearAllRouteData() {
